@@ -981,13 +981,13 @@
         renderMarkers();
       }
 
-      // Send ntfy notification
+      // Send ntfy notification (no-cors bypasses Safari's "Load failed" block)
       fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait?title=New+Spot+on+The+List&tags=round_pushpin', {
         method: 'POST',
+        mode: 'no-cors',
         body: `${mission.owner || mission.added_by || 'Someone'} added ${mission.title}`
-      }).catch(err => alert('Notification error: ' + err.message));
+      }).catch(err => console.error('ntfy error:', err));
     });
-
     document.getElementById('toggleCompleteBtn').addEventListener('click', async () => {
       const m = missions.find(x => x.id === selectedMissionId);
       if (!m) return;
