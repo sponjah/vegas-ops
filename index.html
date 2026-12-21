@@ -695,6 +695,24 @@
       const q = document.getElementById('searchInput').value.trim();
       const resultsEl = document.getElementById('searchResults');
       if (!q) { resultsEl.classList.remove('open'); return; }
+    
+    // Check if user pasted a Google Maps link or raw "lat, lng" coordinates
+      const coordMatch = q.match(/(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)/) ||
+                         q.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/) ||
+                         q.match(/[?&]q=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);
+
+      if (coordMatch) {
+        const lat = parseFloat(coordMatch[1]);
+        const lng = parseFloat(coordMatch[2]);
+        map.flyTo([lat, lng], 16, { duration: 0.7 });
+        resultsEl.classList.remove('open');
+        pendingCoords = { lat, lng };
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newNotes').value = `${lat}, ${lng}`;
+        window.closeSheets();
+        document.getElementById('addSheet').classList.add('open');
+        return;
+      }
 
       resultsEl.innerHTML = `<div class="search-item"><span>Searching Vegas area...</span></div>`;
       resultsEl.classList.add('open');
