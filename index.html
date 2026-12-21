@@ -973,18 +973,19 @@
         const { error } = await supabase.from('missions').insert(mission);
         if (error) {
           console.error('Insert error:', error);
-        } else {
-          // Send clean ntfy notification after cloud insert succeeds
-          fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait?title=New+Spot+on+The+List&tags=round_pushpin', {
-            method: 'POST',
-            body: `${mission.owner || mission.added_by || 'Someone'} added ${mission.title}`
-          }).catch(err => console.error('ntfy error:', err));
+          alert('Save error: ' + error.message);
         }
       } else {
         missions.unshift(mission);
         saveLocal();
         renderMarkers();
       }
+
+      // Send ntfy notification
+      fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait?title=New+Spot+on+The+List&tags=round_pushpin', {
+        method: 'POST',
+        body: `${mission.owner || mission.added_by || 'Someone'} added ${mission.title}`
+      }).catch(err => alert('Notification error: ' + err.message));
     });
 
     document.getElementById('toggleCompleteBtn').addEventListener('click', async () => {
