@@ -833,7 +833,11 @@
       resultsEl.classList.add('open');
 
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=1&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(searchText + ' Las Vegas NV')}`;
+        const cleanQuery = searchText.replace(/\s+/g, ' ').trim();
+        const finalQuery = /las vegas|henderson|north las vegas|\bnv\b/i.test(cleanQuery)
+          ? cleanQuery
+          : `${cleanQuery} Las Vegas NV`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=1&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(finalQuery)}`;
         const res = await fetch(url);
         const data = await res.json();
 
