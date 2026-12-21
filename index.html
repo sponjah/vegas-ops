@@ -39,6 +39,9 @@
       z-index: 1;
       background: #0d1017;
     }
+    .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
 
     /* Top HUD */
     .hud-top {
@@ -620,10 +623,10 @@
 
     // Map Setup
     const map = L.map('map', { zoomControl: false }).setView([36.135, -115.16], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
-    }).addTo(map);
+   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap'
+}).addTo(map);
 
     function setSyncStatus(isLive, label) {
       const pill = document.getElementById('syncPill');
