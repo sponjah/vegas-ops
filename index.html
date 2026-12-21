@@ -571,6 +571,7 @@
 
       if (error) {
         console.error('Supabase fetch error:', error);
+        alert('Supabase error: ' + JSON.stringify(error));
         setSyncStatus(false, 'OFFLINE');
         return;
       }
