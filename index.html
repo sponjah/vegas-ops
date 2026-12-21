@@ -832,14 +832,36 @@
       resultsEl.innerHTML = `<div class="search-item"><span>Searching Vegas area...</span></div>`;
       resultsEl.classList.add('open');
 
-      try {
-        const cleanQuery = searchText.replace(/\s+/g, ' ').trim();
+     try {
+        // 1. Clean out unit/suite/apt info and extra punctuation
+        const cleanQuery = searchText
+          .replace(/\b(ste|suite|apt|unit|fl|floor|#)\s*[a-z0-9-]+/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
         const finalQuery = /las vegas|henderson|north las vegas|\bnv\b/i.test(cleanQuery)
           ? cleanQuery
           : `${cleanQuery} Las Vegas NV`;
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=1&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(finalQuery)}`;
-        const res = await fetch(url);
-        const data = await res.json();
+
+        // 2. Try Photon first (much more forgiving for addresses & POIs)
+        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(finalQuery)}&lat=36.15&lon=-115.17&limit=6`;
+        const pRes = await fetch(photonUrl);
+        const pJson = await pRes.json();
+
+        let data = (pJson.features || []).map(f => {
+          const p = f.properties || {};
+          const [lng, lat] = f.geometry.coordinates;
+          const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || cleanQuery;
+          const sub = [p.street && p.name ? `${p.housenumber || ''} ${p.street}`.trim() : '', p.city, p.state, p.postcode].filter(Boolean).join(', ');
+          return { name: title, display_name: `${title}${sub ? ', ' + sub : ''}`, lat, lon: lng };
+        });
+
+        // 3. Fallback to Nominatim if Photon returns nothing
+        if (!data.length) {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=6&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(finalQuery)}`;
+          const nRes = await fetch(nomUrl);
+          data = await nRes.json();
+        }
 
         let html = data.map((place, idx) => {
           const title = place.name || place.display_name.split(',')[0];
@@ -847,7 +869,7 @@
           return `<div class="search-item" data-idx="${idx}"><strong>${title}</strong><span>${sub}</span></div>`;
         }).join('');
 
-        html += `<div class="search-item" id="gmapsFallback"><strong>🔎 Search "${searchText}" in Google Maps</strong><span>Tap to open full results & copy the address/coords</span></div>`;
+        html += `<div class="search-item" id="gmapsFallback"><strong>🔎 Search "${cleanQuery}" in Google Maps</strong><span>Tap to open full results & copy the address/coords</span></div>`;
         resultsEl.innerHTML = html;
 
         resultsEl.querySelectorAll('.search-item[data-idx]').forEach(el => {
@@ -867,7 +889,7 @@
         });
 
         document.getElementById('gmapsFallback').addEventListener('click', () => {
-          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText + ' Las Vegas NV')}`, '_blank');
+          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanQuery)}`, '_blank');
         });
       } catch (err) {
         resultsEl.innerHTML = `<div class="search-item"><span>Search unavailable right now.</span></div>`;
