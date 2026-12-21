@@ -969,20 +969,18 @@
       };
 
       window.closeSheets();
-      if (useCloud && supabase) {
+   if (useCloud && supabase) {
         const { error } = await supabase.from('missions').insert(mission);
-        if (error) console.error('Insert error:', error);
+        if (error) {
+          console.error('Insert error:', error);
+        } else {
+          // Send clean ntfy notification after cloud insert succeeds
+          fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait?title=New+Spot+on+The+List&tags=round_pushpin', {
+            method: 'POST',
+            body: `${mission.owner || mission.added_by || 'Someone'} added ${mission.title}`
+          }).catch(err => console.error('ntfy error:', err));
+        }
       } else {
-        // Send clean ntfy notification
-fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait', {
-  method: 'POST',
-  headers: {
-    'Title': 'New Spot on The List',
-    'Tags': 'round_pushpin',
-    'Priority': 'default'
-  },
-  body: `${currentPlayer} added ${title}`
-}).catch(() => {});
         missions.unshift(mission);
         saveLocal();
         renderMarkers();
