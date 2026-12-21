@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vegas Ops // Mission Map</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #0b0b12;
+      --card-bg: rgba(16, 16, 26, 0.94);
+      --neon-pink: #ff2e93;
+      --neon-cyan: #00f0ff;
+      --neon-gold: #ffd166;
+      --neon-green: #39ff14;
+      --text-main: #f4f4f8;
+      --text-muted: #9898b0;
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #map {
+      height: 100%;
+      width: 100%;
+      background: #0b0b12;
+      z-index: 1;
+    }
+
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(135%);
+    }
+
+    .vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, transparent 58%, rgba(5, 5, 10, 0.72) 100%);
+      z-index: 2;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-panel {
+      pointer-events: auto;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-title {
+      font-family: 'Anton', sans-serif;
+      font-size: 19px;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .sync-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--neon-gold);
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--neon-gold);
+    }
+    .sync-badge.live { color: var(--neon-green); }
+    .sync-badge.live .sync-dot {
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+    }
+
+    .player-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .player-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--neon-cyan); box-shadow: 0 0 8px var(--neon-cyan);
+    }
+    .player-dot.cait {
+      background: var(--neon-pink); box-shadow: 0 0 8px var(--neon-pink);
+    }
+
+    /* Search Bar */
+    .search-wrap {
+      pointer-events: auto;
+      position: relative;
+      display: flex;
+      gap: 6px;
+    }
+    .search-input {
+      flex: 1;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-btn {
+      background: linear-gradient(135deg, #00f0ff, #0077ff);
+      color: #05050a;
+      font-weight: 700;
+      font-size: 12px;
+      border: none;
+      border-radius: 12px;
+      padding: 0 14px;
+      cursor: pointer;
+    }
+    .search-results {
+      position: absolute;
+      top: 44px;
+      left: 0;
+      right: 0;
+      background: rgba(14, 14, 24, 0.98);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 210px;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+      z-index: 800;
+    }
+    .search-results.open { display: block; }
+    .search-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item strong { display: block; color: var(--neon-cyan); font-size: 13px; }
+    .search-item span { color: var(--text-muted); font-size: 11px; }
+
+    /* Filter Chips */
+    .chip-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 99px;
+      padding: 6px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      border-color: var(--neon-pink);
+      background: rgba(255, 46, 147, 0.22);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(255, 46, 147, 0.35);
+    }
+
+    /* Bottom HUD */
+    .hud-bottom {
+      position: fixed;
+      bottom: 18px;
+      left: 10px;
+      right: 10px;
+      z-index: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .fab-group { pointer-events: auto; display: flex; gap: 8px; }
+    .btn {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff2e93, #a100ff);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 0 18px rgba(255, 46, 147, 0.45);
+    }
+    .btn-primary.active-mode {
+      background: linear-gradient(135deg, #00f0ff, #0077ff);
+      color: #05050a;
+    }
+    .btn-complete {
+      background: linear-gradient(135deg, #16a34a, #39ff14);
+      color: #061206;
+      border: none;
+      width: 100%;
+      justify-content: center;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    .btn-danger {
+      background: rgba(255, 60, 80, 0.16);
+      border-color: rgba(255, 60, 80, 0.45);
+      color: #ff6b7b;
+    }
+    .stats-pill {
+      pointer-events: auto;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon-gold);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Map Pins */
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%; font-size: 16px;
+      background: #141422;
+      border: 2.5px solid var(--pin-color, var(--neon-cyan));
+      box-shadow: 0 0 12px var(--pin-color, var(--neon-cyan));
+    }
+    .custom-pin.completed {
+      opacity: 0.55; filter: grayscale(0.6); box-shadow: none; border-color: var(--neon-green);
+    }
+    .custom-pin.pulse { animation: pinPulse 1.8s infinite; }
+    @keyframes pinPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(255, 209, 102, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); }
+    }
+
+    /* Bottom Sheets */
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+      background: rgba(13, 13, 22, 0.97);
+      border-top: 2px solid var(--neon-pink);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px 26px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.75);
+      transform: translateY(110%);
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sheet-title {
+      font-family: 'Anton', sans-serif; font-size: 21px;
+      letter-spacing: 0.8px; text-transform: uppercase; color: var(--neon-gold);
+    }
+    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-muted); margin-bottom: 5px; font-weight: 700;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%; background: #1a1a2b; border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; color: #fff; font-size: 14px; font-family: 'Inter', sans-serif;
+    }
+    .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 9px;
+      border-radius: 99px; background: rgba(255, 255, 255, 0.08); text-transform: uppercase;
+    }
+    .mission-notes {
+      font-size: 14px; color: #d6d6e6; line-height: 1.45;
+      background: rgba(255, 255, 255, 0.04); padding: 12px;
+      border-radius: 10px; margin-bottom: 14px; border-left: 3px solid var(--neon-cyan);
+    }
+    .sheet-actions { display: flex; gap: 10px; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer;
+    }
+    .log-item.done { opacity: 0.55; }
+    .log-item-title { font-weight: 700; font-size: 14px; }
+    .log-item-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .placement-banner {
+      position: fixed; top: 152px; left: 50%; transform: translateX(-50%);
+      z-index: 650; background: var(--neon-cyan); color: #05050a;
+      font-weight: 700; font-size: 11px; padding: 7px 14px;
+      border-radius: 99px; display: none; white-space: nowrap;
+    }
+    .placement-banner.show { display: block; }
+
+    .mission-passed {
+      position: fixed; inset: 0; z-index: 1200; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.45); opacity: 0; transform: scale(0.92); transition: all 0.25s ease;
+    }
+    .mission-passed.show { opacity: 1; transform: scale(1); }
+    .mp-title {
+      font-family: 'Anton', sans-serif; font-size: 48px; letter-spacing: 3px;
+      color: var(--neon-gold); text-shadow: 0 4px 24px rgba(0,0,0,0.9), 0 0 25px rgba(255, 209, 102, 0.65);
+    }
+    .mp-sub {
+      margin-top: 8px; font-family: 'Anton', sans-serif; font-size: 18px;
+      letter-spacing: 2px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.9);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+  <div class="vignette"></div>
+
+  <!-- Top HUD with Search Bar & Filters -->
+  <div class="hud-top-stack">
+    <div class="hud-row">
+      <div class="hud-panel brand">
+        <div class="brand-title">VEGAS OPS</div>
+        <div class="brand-sub">Shared Mission Map</div>
+      </div>
+      <div class="hud-right-group">
+        <div class="hud-panel sync-badge" id="syncBadge">
+          <span class="sync-dot"></span>
+          <span id="syncText">LOCAL</span>
+        </div>
+        <div class="hud-panel player-toggle" id="playerToggle">
+          <span class="player-dot" id="playerDot"></span>
+          <span id="playerName">ELAN</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search Vegas: Target, Trader Joe's, CVS, Tacos..." />
+      <button class="search-btn" id="searchBtn">GO</button>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="chip-bar" id="chipBar">
+      <button class="chip active" data-cat="all">ALL</button>
+      <button class="chip" data-cat="grocery">🛒 Grocery</button>
+      <button class="chip" data-cat="essentials">🏪 24h / Essentials</button>
+      <button class="chip" data-cat="food">🌮 Food</button>
+      <button class="chip" data-cat="drinks">🍸 Drinks</button>
+      <button class="chip" data-cat="gas">⛽ Gas / Errands</button>
+      <button class="chip" data-cat="star">⭐ Main</button>
+    </div>
+  </div>
+
+  <div class="placement-banner" id="placementBanner">
+    📍 TAP ANYWHERE ON THE MAP TO DROP A MISSION
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hud-panel stats-pill" id="statsPill">
+      <span>🎯 0 ACTIVE</span>
+      <span>🏆 0 DONE</span>
+    </div>
+    <div class="fab-group">
+      <button class="btn" id="openLogBtn">📋 LOG</button>
+      <button class="btn btn-primary" id="addModeBtn">+ MISSION</button>
+    </div>
+  </div>
+
+  <!-- Detail Sheet -->
+  <div class="sheet" id="detailSheet">
+    <div class="sheet-header">
+      <div class="sheet-title" id="detTitle">Mission Title</div>
+      <button class="close-btn" onclick="closeSheets()">✕</button>
+    </div>
+    <div class="meta-row">
+      <span class="badge" id="detCategory">STAR</span>
+      <span class="badge" id="detStatus">ACTIVE</span>
+      <span class="badge" id="detAuthor">BY ELAN</span>
+    </div>
+    <div class="mission-notes" id="detNotes">No brief provided.</div>
+    <div class="sheet-actions">
+      <button class="btn btn-complete" id="toggleCompleteBtn">Mark Mission Passed</button>
+      <button class="btn btn-danger" id="deleteBtn">🗑</button>
+    </div>
+  </div>
+
+  <!-- Add Mission Sheet -->
+  <div class="sheet" id="addSheet">
+    <div class="sheet-header">
+      <div class="sheet-title">New Mission</div>
+      <button class="close-btn" onclick="closeSheets()">✕</button>
+    </div>
+    <div class="field">
+      <label>Mission Name</label>
+      <input type="text" id="newTitle" placeholder="e.g., Target Run" />
+    </div>
+    <div class="field">
+      <label>Category / Pin Icon</label>
+      <select id="newCategory">
+        <option value="grocery">🛒 Grocery</option>
+        <option value="essentials">🏪 24h / Essentials</option>
+        <option value="food">🌮 Food / Dining</option>
+        <option value="drinks">🍸 Bar / Lounge</option>
+        <option value="gas">⛽ Gas / Errands</option>
+        <option value="star">⭐ Must-Do / Main Story</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Mission Brief / Notes</label>
+      <textarea id="newNotes" rows="3" placeholder="Shopping list, hours, reservation time..."></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" id="saveMissionBtn">
+      DEPLOY MISSION TO MAP
+    </button>
+  </div>
+
+  <!-- Dispatch Log Sheet -->
+  <div class="sheet" id="logSheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Dispatch Log</div>
+      <button class="close-btn" onclick="closeSheets()">✕</button>
+    </div>
+    <div id="logList"></div>
+  </div>
+
+  <div class="mission-passed" id="missionPassed">
+    <div class="mp-title">MISSION PASSED</div>
+    <div class="mp-sub" id="mpSub">+ RESPECT</div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://zhzsyzfehdsdgdsdzgzf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_dJNTQkOGOylJhIacFNRArg_pbWCJ2Nf';
+
+    const CATEGORY_META = {
+      grocery:    { icon: '🛒', label: 'Grocery',    color: '#39ff14' },
+      essentials: { icon: '🏪', label: 'Essentials', color: '#38bdf8' },
+      food:       { icon: '🌮', label: 'Food',       color: '#ffd166' },
+      drinks:     { icon: '🍸', label: 'Drinks',     color: '#ff2e93' },
+      gas:        { icon: '⛽', label: 'Gas',        color: '#f97316' },
+      star:       { icon: '⭐', label: 'Main',       color: '#00f0ff' }
+    };
+
+    const DEFAULT_MISSIONS = [
+      { id: 'm1', title: 'Bellagio Fountains', category: 'star', notes: 'Evening fountain show right on the Strip.', lat: 36.1126, lng: -115.1767, status: 'active', added_by: 'ELAN', created_at: 1700000001 },
+      { id: 'm2', title: 'Tacos El Gordo', category: 'food', notes: 'Adobada tacos run.', lat: 36.1328, lng: -115.1636, status: 'active', added_by: 'CAIT', created_at: 1700000002 },
+      { id: 'm3', title: 'Fremont Street Experience', category: 'drinks', notes: 'Downtown neon & drinks.', lat: 36.1707, lng: -115.1440, status: 'active', added_by: 'ELAN', created_at: 1700000003 },
+      { id: 'm4', title: 'Target (Flamingo)', category: 'grocery', notes: 'Snacks, water, and everyday supplies.', lat: 36.1149, lng: -115.1376, status: 'active', added_by: 'ELAN', created_at: 1700000004 },
+      { id: 'm5', title: 'CVS Pharmacy (Strip)', category: 'essentials', notes: '24h convenience & pharmacy pickup.', lat: 36.1066, lng: -115.1726, status: 'active', added_by: 'CAIT', created_at: 1700000005 },
+      { id: 'm6', title: 'The Sphere Night View', category: 'star', notes: 'Exterior visuals photo stop.', lat: 36.1208, lng: -115.1620, status: 'completed', added_by: 'CAIT', created_at: 1700000006 }
+    ];
+
+    const isConfigured = SUPABASE_URL && !SUPABASE_URL.startsWith('YOUR_') && SUPABASE_KEY && !SUPABASE_KEY.startsWith('YOUR_');
+    let supabase = null;
+    let useCloud = false;
+
+    let missions = JSON.parse(localStorage.getItem('vegas_ops_missions_v2')) || DEFAULT_MISSIONS;
+    let savedPlayer = localStorage.getItem('vegas_ops_player');
+    if (savedPlayer === 'PLAYER 1') savedPlayer = 'ELAN';
+    if (savedPlayer === 'PLAYER 2') savedPlayer = 'CAIT';
+    let activePlayer = (savedPlayer === 'ELAN' || savedPlayer === 'CAIT') ? savedPlayer : 'ELAN';
+
+    let activeFilter = 'all';
+    let addMode = false;
+    let pendingCoords = null;
+    let selectedMissionId = null;
+    let markersLayer = L.layerGroup();
+
+    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([36.125, -115.165], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    markersLayer.addTo(map);
+
+    function setSyncStatus(live, label) {
+      const badge = document.getElementById('syncBadge');
+      const text = document.getElementById('syncText');
+      badge.classList.toggle('live', live);
+      text.textContent = label;
+    }
+
+    function saveLocal() {
+      localStorage.setItem('vegas_ops_missions_v2', JSON.stringify(missions));
+      localStorage.setItem('vegas_ops_player', activePlayer);
+    }
+
+    function getAuthor(m) {
+      return m.added_by || m.addedBy || 'ELAN';
+    }
+
+    async function loadFromSupabase() {
+      const { data, error } = await supabase
+        .from('missions')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Supabase fetch error:', error);
+        setSyncStatus(false, 'OFFLINE');
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        await supabase.from('missions').insert(DEFAULT_MISSIONS);
+        missions = [...DEFAULT_MISSIONS].sort((a, b) => b.created_at - a.created_at);
+      } else {
+        missions = data;
+      }
+
+      setSyncStatus(true, 'LIVE SYNC');
+      saveLocal();
+      renderMarkers();
+      if (document.getElementById('logSheet').classList.contains('open')) {
+        renderLog();
+      }
+    }
+
+    if (isConfigured) {
+      supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+      useCloud = true;
+      setSyncStatus(false, 'SYNCING...');
+      loadFromSupabase();
+
+      supabase
+        .channel('missions-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'missions' }, () => {
+          loadFromSupabase();
+        })
+        .subscribe();
+    }
+
+    function updatePlayerUI() {
+      document.getElementById('playerName').textContent = activePlayer;
+      document.getElementById('playerDot').classList.toggle('cait', activePlayer === 'CAIT');
+    }
+
+    function renderMarkers() {
+      markersLayer.clearLayers();
+      let activeCount = 0, doneCount = 0;
+
+      missions.forEach(m => {
+        if (m.status === 'completed') doneCount++; else activeCount++;
+        if (activeFilter !== 'all' && m.category !== activeFilter) return;
+
+        const meta = CATEGORY_META[m.category] || CATEGORY_META.star;
+        const isDone = m.status === 'completed';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin ${isDone ? 'completed' : 'pulse'}" style="--pin-color:${meta.color}">${meta.icon}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+
+        L.marker([m.lat, m.lng], { icon }).addTo(markersLayer).on('click', () => openDetailSheet(m.id));
+      });
+
+      document.getElementById('statsPill').innerHTML = `<span>🎯 ${activeCount} ACTIVE</span><span>🏆 ${doneCount} DONE</span>`;
+    }
+
+    function renderLog() {
+      const list = document.getElementById('logList');
+      list.innerHTML = missions.map(m => {
+        const meta = CATEGORY_META[m.category] || CATEGORY_META.star;
+        const done = m.status === 'completed';
+        return `<div class="log-item ${done ? 'done' : ''}" onclick="focusMission('${m.id}')">
+          <div><div class="log-item-title">${meta.icon} ${m.title}</div>
+          <div class="log-item-sub">${done ? 'PASSED' : 'ACTIVE'} • Added by ${getAuthor(m)}</div></div>
+          <span style="font-size:12px;font-weight:700;color:${done ? '#39ff14' : '#ffd166'}">${done ? '✓' : 'GO →'}</span>
+        </div>`;
+      }).join('');
+    }
+
+    window.closeSheets = function() {
+      document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
+    };
+
+    function openDetailSheet(id) {
+      const m = missions.find(item => item.id === id);
+      if (!m) return;
+      selectedMissionId = id;
+      const meta = CATEGORY_META[m.category] || CATEGORY_META.star;
+      const isDone = m.status === 'completed';
+
+      document.getElementById('detTitle').textContent = `${meta.icon} ${m.title}`;
+      document.getElementById('detCategory').textContent = meta.label;
+      document.getElementById('detStatus').textContent = isDone ? 'PASSED' : 'ACTIVE';
+      document.getElementById('detStatus').style.color = isDone ? '#39ff14' : '#ffd166';
+      document.getElementById('detAuthor').textContent = `BY ${getAuthor(m)}`;
+      document.getElementById('detNotes').textContent = m.notes || 'No mission brief added.';
+      document.getElementById('toggleCompleteBtn').textContent = isDone ? 'Reopen Mission' : 'Mark Mission Passed';
+
+      window.closeSheets();
+      document.getElementById('detailSheet').classList.add('open');
+    }
+
+    function triggerMissionPassed(title) {
+      const overlay = document.getElementById('missionPassed');
+      document.getElementById('mpSub').textContent = `+ RESPECT  //  ${title.toUpperCase()}`;
+      overlay.classList.add('show');
+      setTimeout(() => overlay.classList.remove('show'), 2200);
+    }
+
+    async function runSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      const resultsEl = document.getElementById('searchResults');
+      if (!q) { resultsEl.classList.remove('open'); return; }
+
+      resultsEl.innerHTML = `<div class="search-item"><span>Searching Las Vegas...</span></div>`;
+      resultsEl.classList.add('open');
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&viewbox=-115.4,36.35,-114.9,35.95&bounded=1&q=${encodeURIComponent(q + ' Las Vegas')}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.length) {
+          resultsEl.innerHTML = `<div class="search-item"><span>No Vegas places found. Try a broader term.</span></div>`;
+          return;
+        }
+
+        resultsEl.innerHTML = data.map((place, idx) => {
+          const title = place.display_name.split(',')[0];
+          const sub = place.display_name.split(',').slice(1, 3).join(',');
+          return `<div class="search-item" data-idx="${idx}"><strong>${title}</strong><span>${sub}</span></div>`;
+        }).join('');
+
+        resultsEl.querySelectorAll('.search-item').forEach(el => {
+          el.addEventListener('click', () => {
+            const p = data[el.dataset.idx];
+            const lat = parseFloat(p.lat), lng = parseFloat(p.lon);
+            map.flyTo([lat, lng], 15, { duration: 0.7 });
+            resultsEl.classList.remove('open');
+
+            pendingCoords = { lat, lng };
+            document.getElementById('newTitle').value = p.display_name.split(',')[0];
+            document.getElementById('newNotes').value = p.display_name;
+            window.closeSheets();
+            document.getElementById('addSheet').classList.add('open');
+          });
+        });
+      } catch (err) {
+        resultsEl.innerHTML = `<div class="search-item"><span>Search unavailable right now.</span></div>`;
+      }
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', runSearch);
+    document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+
+    document.getElementById('chipBar').addEventListener('click', e => {
+      if (!e.target.classList.contains('chip')) return;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      e.target.classList.add('active');
+      activeFilter = e.target.dataset.cat;
+      renderMarkers();
+    });
+
+    document.getElementById('playerToggle').addEventListener('click', () => {
+      activePlayer = activePlayer === 'ELAN' ? 'CAIT' : 'ELAN';
+      saveLocal();
+      updatePlayerUI();
+    });
+
+    document.getElementById('addModeBtn').addEventListener('click', () => {
+      addMode = !addMode;
+      const btn = document.getElementById('addModeBtn');
+      btn.classList.toggle('active-mode', addMode);
+      btn.textContent = addMode ? 'CANCEL' : '+ MISSION';
+      document.getElementById('placementBanner').classList.toggle('show', addMode);
+      if (addMode) window.closeSheets();
+    });
+
+    map.on('click', (e) => {
+      document.getElementById('searchResults').classList.remove('open');
+      if (!addMode) return;
+      pendingCoords = e.latlng;
+      addMode = false;
+      document.getElementById('addModeBtn').classList.remove('active-mode');
+      document.getElementById('addModeBtn').textContent = '+ MISSION';
+      document.getElementById('placementBanner').classList.remove('show');
+      document.getElementById('newTitle').value = '';
+      document.getElementById('newNotes').value = '';
+      window.closeSheets();
+      document.getElementById('addSheet').classList.add('open');
+    });
+
+    document.getElementById('saveMissionBtn').addEventListener('click', async () => {
+      const title = document.getElementById('newTitle').value.trim();
+      if (!title || !pendingCoords) return;
+
+      const newMission = {
+        id: 'm_' + Date.now(),
+        title,
+        category: document.getElementById('newCategory').value,
+        notes: document.getElementById('newNotes').value.trim(),
+        lat: pendingCoords.lat,
+        lng: pendingCoords.lng,
+        status: 'active',
+        added_by: activePlayer,
+        created_at: Date.now()
+      };
+
+      window.closeSheets();
+
+      if (useCloud && supabase) {
+        const { error } = await supabase.from('missions').insert(newMission);
+        if (error) console.error('Insert error:', error);
+      } else {
+        missions.unshift(newMission);
+        saveLocal();
+        renderMarkers();
+      }
+    });
+
+    document.getElementById('toggleCompleteBtn').addEventListener('click', async () => {
+      const m = missions.find(item => item.id === selectedMissionId);
+      if (!m) return;
+      const nextStatus = m.status === 'completed' ? 'active' : 'completed';
+
+      window.closeSheets();
+      if (nextStatus === 'completed') triggerMissionPassed(m.title);
+
+      if (useCloud && supabase) {
+        const { error } = await supabase.from('missions').update({ status: nextStatus }).eq('id', m.id);
+        if (error) console.error('Update error:', error);
+      } else {
+        m.status = nextStatus;
+        saveLocal();
+        renderMarkers();
+      }
+    });
+
+    document.getElementById('deleteBtn').addEventListener('click', async () => {
+      const idToDelete = selectedMissionId;
+      window.closeSheets();
+
+      if (useCloud && supabase) {
+        const { error } = await supabase.from('missions').delete().eq('id', idToDelete);
+        if (error) console.error('Delete error:', error);
+      } else {
+        missions = missions.filter(item => item.id !== idToDelete);
+        saveLocal();
+        renderMarkers();
+      }
+    });
+
+    document.getElementById('openLogBtn').addEventListener('click', () => {
+      renderLog();
+      window.closeSheets();
+      document.getElementById('logSheet').classList.add('open');
+    });
+
+    window.focusMission = function(id) {
+      const m = missions.find(item => item.id === id);
+      if (!m) return;
+      map.flyTo([m.lat, m.lng], 15, { duration: 0.7 });
+      openDetailSheet(id);
+    };
+
+    updatePlayerUI();
+    renderMarkers();
+  </script>
+</body>
+</html>
