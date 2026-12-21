@@ -1021,5 +1021,76 @@
 
     initCloud();
   </script>
+  <!-- Native Web Push Registration -->
+<button id="enablePushBtn" style="
+  position: fixed; bottom: 16px; left: 16px; z-index: 9999;
+  padding: 10px 14px; border-radius: 999px; border: none;
+  background: #090b10; color: #fff; font-weight: 600; font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; display: none;
+">Enable Notifications</button>
+
+<script>
+  const VAPID_PUBLIC_KEY = "YOUR_VAPID_PUBLIC_KEY";
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+  }
+
+  async function initPushUI() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+    const btn = document.getElementById("enablePushBtn");
+    const reg = await navigator.serviceWorker.register("./sw.js");
+    const existing = await reg.pushManager.getSubscription();
+
+    // Show button only if not yet subscribed
+    if (!existing && Notification.permission !== "denied") {
+      btn.style.display = "block";
+    }
+
+    btn.addEventListener("click", async () => {
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          alert("Notifications were blocked. You can enable them in iOS Settings → Notifications → The List.");
+          return;
+        }
+
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+
+        const subJson = sub.toJSON();
+        const { error } = await supabase.from("push_subscriptions").upsert(
+          {
+            endpoint: subJson.endpoint,
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth,
+          },
+          { onConflict: "endpoint" }
+        );
+
+        if (error) {
+          alert("Could not save subscription: " + error.message);
+          return;
+        }
+
+        btn.style.display = "none";
+        alert("Notifications enabled! You'll get buzzed when a new spot is added.");
+      } catch (err) {
+        alert("Push setup error: " + err.message);
+      }
+    });
+  }
+
+  // Run after page loads (waits for supabase client to exist)
+  window.addEventListener("load", () => {
+    setTimeout(initPushUI, 500);
+  });
+</script>
 </body>
 </html>
