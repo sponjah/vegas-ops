@@ -284,6 +284,15 @@
       border-color: rgba(255, 60, 80, 0.45);
       color: #ff6b7b;
     }
+    .nav-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+    .btn-nav {
+      flex: 1;
+      justify-content: center;
+      text-decoration: none;
+      background: rgba(0, 240, 255, 0.14);
+      border-color: rgba(0, 240, 255, 0.45);
+      color: var(--neon-cyan);
+    }
     .stats-pill {
       pointer-events: auto;
       font-size: 11px;
@@ -452,6 +461,10 @@
       <span class="badge" id="detAuthor">BY ELAN</span>
     </div>
     <div class="mission-notes" id="detNotes">No brief provided.</div>
+    <div class="nav-actions">
+      <a class="btn btn-nav" id="navGoogleBtn" href="#" target="_blank" rel="noopener">🗺 Google Maps</a>
+      <a class="btn btn-nav" id="navAppleBtn" href="#" target="_blank" rel="noopener">🍎 Apple Maps</a>
+    </div>
     <div class="sheet-actions">
       <button class="btn btn-complete" id="toggleCompleteBtn">Mark Mission Passed</button>
       <button class="btn btn-danger" id="deleteBtn">🗑</button>
@@ -663,6 +676,8 @@
       document.getElementById('detStatus').style.color = isDone ? '#39ff14' : '#ffd166';
       document.getElementById('detAuthor').textContent = `BY ${getAuthor(m)}`;
       document.getElementById('detNotes').textContent = m.notes || 'No mission brief added.';
+      document.getElementById('navGoogleBtn').href = `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
+      document.getElementById('navAppleBtn').href = `https://maps.apple.com/?daddr=${m.lat},${m.lng}`;
       document.getElementById('toggleCompleteBtn').textContent = isDone ? 'Reopen Mission' : 'Mark Mission Passed';
 
       window.closeSheets();
