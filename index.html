@@ -691,12 +691,52 @@
       setTimeout(() => overlay.classList.remove('show'), 2200);
     }
 
-    async function runSearch() {
+  async function runSearch() {
       const q = document.getElementById('searchInput').value.trim();
       const resultsEl = document.getElementById('searchResults');
       if (!q) { resultsEl.classList.remove('open'); return; }
 
-      resultsEl.innerHTML = `<div class="search-item"><span>Searching Las Vegas...</span></div>`;
+      resultsEl.innerHTML = `<div class="search-item"><span>Searching Vegas area...</span></div>`;
+      resultsEl.classList.add('open');
+
+      try {
+        // Widen search box across the whole Vegas valley (no strict bounded=1)
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=1&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(q + ' Las Vegas NV')}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        let html = data.map((place, idx) => {
+          const title = place.name || place.display_name.split(',')[0];
+          const sub = place.display_name.split(',').slice(1, 3).join(',');
+          return `<div class="search-item" data-idx="${idx}"><strong>${title}</strong><span>${sub}</span></div>`;
+        }).join('');
+
+        // Always add a Google Maps fallback at the bottom
+        html += `<div class="search-item" id="gmapsFallback"><strong>🔎 Search "${q}" in Google Maps</strong><span>Tap to open full results & copy the spot</span></div>`;
+        resultsEl.innerHTML = html;
+
+        resultsEl.querySelectorAll('.search-item[data-idx]').forEach(el => {
+          el.addEventListener('click', () => {
+            const p = data[el.dataset.idx];
+            const lat = parseFloat(p.lat), lng = parseFloat(p.lon);
+            map.flyTo([lat, lng], 15, { duration: 0.7 });
+            resultsEl.classList.remove('open');
+
+            pendingCoords = { lat, lng };
+            document.getElementById('newTitle').value = p.name || p.display_name.split(',')[0];
+            document.getElementById('newNotes').value = p.display_name;
+            window.closeSheets();
+            document.getElementById('addSheet').classList.add('open');
+          });
+        });
+
+        document.getElementById('gmapsFallback').addEventListener('click', () => {
+          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + ' Las Vegas NV')}`, '_blank');
+        });
+      } catch (err) {
+        resultsEl.innerHTML = `<div class="search-item"><span>Search unavailable right now.</span></div>`;
+      }
+    }
       resultsEl.classList.add('open');
 
       try {
