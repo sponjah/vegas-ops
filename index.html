@@ -973,6 +973,16 @@
         const { error } = await supabase.from('missions').insert(mission);
         if (error) console.error('Insert error:', error);
       } else {
+        // Send clean ntfy notification
+fetch('https://ntfy.sh/thelist-vegas-8492-elan-cait', {
+  method: 'POST',
+  headers: {
+    'Title': 'New Spot on The List',
+    'Tags': 'round_pushpin',
+    'Priority': 'default'
+  },
+  body: `${currentPlayer} added ${title}`
+}).catch(() => {});
         missions.unshift(mission);
         saveLocal();
         renderMarkers();
