@@ -7,23 +7,23 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.jpg" type="image/jpeg" />
   <link rel="apple-touch-icon" href="./icon.jpg" />
-  <meta name="theme-color" content="#090b10" />
+  <meta name="theme-color" content="#fff9ef" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="The List" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg-dark: #090b10;
-      --panel-bg: rgba(13, 17, 26, 0.92);
-      --border-glow: rgba(0, 240, 255, 0.25);
-      --neon-cyan: #00f0ff;
-      --neon-pink: #ff2a85;
-      --neon-gold: #ffd166;
-      --neon-green: #00e676;
-      --text-main: #f3f6ff;
-      --text-dim: #9aa5c4;
-      --danger: #ff4d6d;
+      --bg-dark: #fff9ef;
+      --panel-bg: #fff9ef;
+      --border-glow: #dfc9b4;
+      --neon-cyan: #167158;
+      --neon-pink: #b64b24;
+      --neon-gold: #ad4b19;
+      --neon-green: #176449;
+      --text-main: #172451;
+      --text-dim: #6b5143;
+      --danger: #9e301b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -47,7 +47,7 @@
       background: #0d1017;
     }
     .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  filter: saturate(75%) sepia(17%);
 }
 
     /* Top HUD */
@@ -501,7 +501,50 @@
     #moveHint[hidden]{display:none}
     #moveBtn,#editBtn{margin-bottom:8px}
     #enablePushBtn{z-index:1100!important}
-    </style>
+    /* Winston • chestnut, cream and mint */
+    .winston {
+      display:block;flex:none;width:70px;aspect-ratio:1.69;
+      background:url("./icon.jpg") center top / 200% auto no-repeat;
+      mix-blend-mode:multiply;filter:hue-rotate(-10deg) saturate(1.42) brightness(1.13);
+      border-radius:0 0 18% 18%;
+    }
+    .hud-top{top:calc(10px + env(safe-area-inset-top));max-width:570px;margin:auto}
+    .hud-bottom{bottom:calc(16px + env(safe-area-inset-bottom));max-width:570px;margin:auto}
+    .brand-badge,.player-toggle,.search-bar,.chip,.fab,.search-results{
+      box-shadow:0 3px 12px #48220926,0 1px 2px #34180816;border-color:#dfc9b4;
+    }
+    .brand-badge{padding:4px 15px 4px 8px;border-radius:20px;gap:7px;text-transform:none;letter-spacing:0}
+    .brand-copy{display:grid;gap:2px;white-space:nowrap;font:900 21px/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:-.8px}
+    .sync-pill,.sync-pill.live{background:none;border:0;padding:0;font:800 9px/1.25 system-ui;letter-spacing:1px;color:#91431d}
+    .sync-pill.live{color:#17664d}
+    .sync-pill:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:4px}
+    .player-btn.active[data-player="ELAN"],.btn-success,.tag.done,.btn-nav{background:#aff0d1;color:#123f36;border-color:#74c5a1}
+    .player-btn.active[data-player="CAIT"]{background:#ffd2b1;color:#733010}
+    .chip{color:#493126;white-space:nowrap}
+    .chip.active,.search-btn,.fab-primary,.btn-primary{background:#172451;color:#fffaf0;border-color:#172451}
+    #locateBtn{color:#984320}
+    #map{background:#f4e9d6}
+    .search-results,.sheet{background:#fff9ef;box-shadow:0 6px 25px #48220930}
+    .search-item{border-color:#ead8c8}
+    .search-item:active,.log-item,.tag:not(.done),.mission-notes,.close-btn{background:#f5e7d8}
+    .field input,.field textarea,.field select{font-size:16px;background:white;border-color:#dec6ae}
+    .field :focus,.search-bar:focus-within{outline:2px solid #ad5126}
+    .sheet-backdrop{background:#29150a66}
+    .btn-danger{background:#ffe5db;border-color:#f3bca9}
+    .pin,.pin.cait,.pin.done{background:#fffaf0;box-shadow:0 2px 6px #3a1c1155;border-width:3px}
+    .pin.done{background:#b9f2d7;opacity:1;color:#155c49}
+    .passed-text,.empty-list{display:grid;justify-items:center;text-align:center;gap:5px}
+    .passed-text{background:#fff9ef;color:#172451;border:2px solid #a7e8ca;letter-spacing:-.5px;text-transform:none;border-radius:26px;font-size:23px;box-shadow:0 10px 42px #45221045}
+    .passed-text small,.empty-list small{font-size:14px;color:#934320;letter-spacing:0}
+    .passed-text .winston,.empty-list .winston{width:138px}
+    .empty-list{padding:14px}
+    @media(prefers-reduced-motion:no-preference){
+      .show .winston{animation:hop .55s ease-out}
+      @keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px) rotate(-6deg)}}
+    }
+    @media(max-width:360px){.brand-badge .winston{width:48px}.brand-copy{font-size:17px}.player-btn{padding:8px}.brand-badge{padding-right:9px}}
+    #enablePushBtn{background:#96421f!important;bottom:calc(82px + env(safe-area-inset-bottom))!important}
+  </style>
 </head>
 <body>
   <div id="map"></div>
@@ -509,8 +552,7 @@
   <div class="hud-top">
     <div class="hud-row">
       <div class="brand-badge">
-        <span>THE LIST</span>
-        <span class="sync-pill" id="syncPill">LOCAL</span>
+        <span class="winston" role="img" aria-label="Winston the red dachshund"></span><span class="brand-copy">The List<span class="sync-pill" id="syncPill">LOCAL</span></span>
       </div>
       <div class="player-toggle">
         <button class="player-btn active" data-player="ELAN">ELAN</button>
@@ -600,7 +642,7 @@
   </div>
 
   <div class="passed-banner" id="passedBanner">
-    <div class="passed-text">MISSION PASSED</div>
+    <div class="passed-text"><span class="winston" role="img" aria-label="Winston the red dachshund"></span>Mission passed!<small>Winston approves 🐾</small></div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -717,7 +759,7 @@
       const list = document.getElementById('logList');
       const localPins=missions.filter(inVegas);
       if (!localPins.length) {
-        list.innerHTML = `<div style="color:var(--text-dim);font-size:13px;">No missions yet. Tap + Mission to drop one.</div>`;
+        list.innerHTML = `<div class="empty-list"><span class="winston" role="img" aria-label="Winston the red dachshund"></span><strong>Where to, Winston?</strong><small>Tap + Mission to add your first spot.</small></div>`;
         return;
       }
 
@@ -777,7 +819,7 @@
     function flashPassed() {
       const banner = document.getElementById('passedBanner');
       banner.classList.add('show');
-      setTimeout(() => banner.classList.remove('show'), 1300);
+      setTimeout(() => banner.classList.remove('show'), 1850);
     }
 
     // Cloud Sync
@@ -994,7 +1036,7 @@
         const pos=[coords.latitude,coords.longitude];
         if(!valley.contains(pos)) return alert('Your location is outside the Las Vegas Valley. The map will stay in Vegas.');
         dot?.remove();
-        dot=L.circleMarker(pos,{radius:8,color:'#fff',fillColor:'#168aff',fillOpacity:1,interactive:false}).addTo(map);
+        dot=L.circleMarker(pos,{radius:8,color:'#fff',fillColor:'#a6441d',fillOpacity:1,interactive:false}).addTo(map);
         map.setView(pos,15);
         if(input.value.trim()) runSearch();
       },()=>alert('Location unavailable. Allow location access or move the map manually.'),{timeout:10000});
@@ -1073,16 +1115,17 @@
       const nextStatus = m.status === 'completed' ? 'active' : 'completed';
 
       window.closeSheets();
-      if (nextStatus === 'completed') flashPassed();
+
 
       if (useCloud && supabase) {
         const { error } = await supabase.from('missions').update({ status: nextStatus }).eq('id', m.id);
-        if (error) console.error('Update error:', error);
+        if (error) return alert('Could not update this mission. Please try again.');
       } else {
         m.status = nextStatus;
         saveLocal();
         renderMarkers();
       }
+      if (nextStatus === 'completed') flashPassed();
     });
 
     document.getElementById('deleteMissionBtn').addEventListener('click', async () => {
