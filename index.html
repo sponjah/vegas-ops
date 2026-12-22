@@ -935,8 +935,14 @@
           const title=p.name||street||q;
           const notes=[p.name&&street,p.city||p.district,p.state,p.postcode,p.country].filter(Boolean).join(', ');
           const dist=map.distance(center,[lat,lng]);
-          if(!places.some(x=>x.title===title && map.distance([x.lat,x.lng],[lat,lng])<35))
-            places.push({title,notes,lat,lng,dist,category:category(p.osm_value)});
+          const prior=places.find(x=>normalize(x.title)===normalize(title) &&
+            (!x.number || !p.housenumber || x.number===p.housenumber) &&
+            map.distance([x.lat,x.lng],[lat,lng])<(p.street && x.street===p.street?120:35));
+          const kind=/\b(tacos?|pizzeria|taqueria|sushi|burger|ramen|restaurant)\b/i.test(title)?'food':category(p.osm_value);
+          if(prior){
+            if(!prior.number && p.housenumber) Object.assign(prior,{notes,number:p.housenumber});
+            if(prior.category==='star' || kind==='food') prior.category=kind;
+          }else places.push({title,notes,lat,lng,dist,category:kind,street:p.street,number:p.housenumber});
         }
         results.replaceChildren();
         places.sort((a,b)=>Number(normalize(b.title)===normalize(q))-Number(normalize(a.title)===normalize(q))||a.dist-b.dist);
