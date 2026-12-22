@@ -4,8 +4,8 @@
   "description": "Shared Las Vegas map and to-do list",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#090b10",
+  "background_color": "#fff9ef",
+  "theme_color": "#fff9ef",
   "orientation": "portrait",
   "icons": [
     {
