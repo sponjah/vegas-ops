@@ -613,7 +613,23 @@
     .runner strong{display:none;position:absolute;top:-33px;left:20px;border-radius:15px;background:#fff9ef;border:2px solid #167158;padding:5px 11px;color:#172451;font:800 14px system-ui}
     .runner.at-pin strong{display:block}
     .runner .pup{filter:drop-shadow(0 2px 2px #45221044)}
-    </style>
+    
+    #login{margin:auto;width:min(390px,92vw);border:1px solid #d8c4ac;border-radius:25px;color:#172451;background:#fff9ef;padding:22px;max-height:90dvh}
+    #login::backdrop{background:#f5e7d8}
+    #loginPup{width:114px;margin:auto}
+    #login h2,#login p{text-align:center}
+    #login label{font-size:14px;font-weight:700}
+    #login input{display:block;width:100%;padding:12px;background:white;color:#172451;border-radius:11px;border:1px solid #d8c4ac;font-size:16px;margin:5px 0 12px}
+    #login p{font-size:14px;line-height:1.4;color:#78402a;margin:10px 0}
+    #loginStatus:empty{display:none}
+    #logout{font:700 12px system-ui;letter-spacing:0;text-transform:none;padding:9px;border:0;border-radius:14px;background:#aff0d1;color:#17394b}
+    #locateBtn[aria-pressed=true]{background:#147bea;color:white}
+    #passedBanner{overflow:hidden;background:#28190938}
+    .fetch-pup{width:min(58vw,230px);position:absolute;left:50%;top:50%;translate:-56% -50%;filter:drop-shadow(0 4px 6px #341f1640)}
+    .fetch-ball{position:absolute;visibility:hidden;left:calc(50% - 15px);top:50%;width:30px;height:30px;background:radial-gradient(circle at 32% 24%,#edff83,#aace23 60%,#71981a);border:2px solid #506f1e;box-shadow:0 4px 6px #24170547;border-radius:50%;overflow:hidden}
+    .fetch-ball:before,.fetch-ball:after{content:"";position:absolute;width:24px;height:30px;top:-4px;border:2px solid white;border-radius:50%;left:-20px}
+    .fetch-ball:after{left:18px}
+</style>
 </head>
 <body>
 <template id="pupTemplate"><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
@@ -652,10 +668,7 @@
       <div class="brand-badge">
         <button id="pet" class="winston" aria-label="Winston. Tap to pet, double tap for a treat, hold to roll over." title="Pet Winston · Double tap for a treat · Hold to roll"></button><span class="brand-copy">The List<span class="sync-pill" id="syncPill">LOCAL</span></span>
       </div>
-      <div class="player-toggle">
-        <button class="player-btn active" data-player="ELAN">ELAN</button>
-        <button class="player-btn" data-player="CAIT">CAIT</button>
-      </div>
+      <div class="player-toggle"><button id="logout">Sign out</button></div>
     </div>
 
     <div class="search-wrap">
@@ -741,10 +754,20 @@
     <div id="logList"></div>
   </div>
 
-  <div class="passed-banner" id="passedBanner">
-    <div class="passed-text"><span class="winston" role="img" aria-label="Winston the red dachshund"></span>Mission passed!<small>Winston approves 🐾</small></div>
-  </div>
-
+  <dialog id="login" aria-labelledby="loginTitle">
+      <form id="credentials">
+        <div id="loginPup"></div>
+        <h2 id="loginTitle">The List</h2>
+        <p id="hint">Sign in to your shared Las Vegas map.</p>
+        <label>Email<input id="email" type="email" autocomplete="username" required></label>
+        <label id="inviteLine" hidden>One-time setup code<input id="invite" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"></label>
+        <label id="pwLabel"><span>Password</span><input id="password" type="password" autocomplete="current-password" required></label>
+        <p id="loginStatus" role="status"></p>
+        <button class="btn btn-primary" id="enter">Sign in</button>
+        <button type="button" class="btn btn-nav" id="mode">First visit? Set up account</button>
+      </form>
+    </dialog>
+<div class="passed-banner" id="passedBanner" role="status" aria-label="Mission Complete"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -760,17 +783,8 @@
       essentials: '💊'
     };
 
-    const STARTER_MISSIONS = [
-      { id: 'm1', title: 'Bellagio Fountains', category: 'star', notes: 'Evening fountain show right on the Strip.', lat: 36.1126, lng: -115.1767, status: 'active', added_by: 'ELAN', created_at: 1700000001 },
-      { id: 'm2', title: 'Tacos El Gordo', category: 'food', notes: 'Adobada tacos run.', lat: 36.1328, lng: -115.1636, status: 'active', added_by: 'CAIT', created_at: 1700000002 },
-      { id: 'm3', title: 'Fremont Street Experience', category: 'drinks', notes: 'Downtown neon & drinks.', lat: 36.1707, lng: -115.1440, status: 'active', added_by: 'ELAN', created_at: 1700000003 },
-      { id: 'm4', title: 'Target (Flamingo)', category: 'grocery', notes: 'Snacks, water, and everyday supplies.', lat: 36.1149, lng: -115.1376, status: 'active', added_by: 'ELAN', created_at: 1700000004 },
-      { id: 'm5', title: 'CVS Pharmacy (Strip)', category: 'essentials', notes: '24h convenience & pharmacy pickup.', lat: 36.1066, lng: -115.1726, status: 'active', added_by: 'CAIT', created_at: 1700000005 },
-      { id: 'm6', title: 'The Sphere Night View', category: 'star', notes: 'Exterior visuals photo stop.', lat: 36.1208, lng: -115.1620, status: 'completed', added_by: 'CAIT', created_at: 1700000006 }
-    ];
-
     let missions = [];
-    let activePlayer = 'ELAN';
+    let activePlayer = null;
     let activeFilter = 'all';
     let selectedMissionId = null;
     let pendingCoords = null;
@@ -979,20 +993,6 @@
       pill.classList.toggle('live', isLive);
     }
 
-    function saveLocal() {
-      localStorage.setItem('vegas_ops_missions', JSON.stringify(missions));
-    }
-
-    function loadLocal() {
-      try {
-        const raw = localStorage.getItem('vegas_ops_missions');
-        missions = raw ? JSON.parse(raw) : [...STARTER_MISSIONS];
-      } catch {
-        missions = [...STARTER_MISSIONS];
-      }
-      renderMarkers();
-    }
-
     function getAuthor(m) {
       return (m.added_by || m.addedBy || 'ELAN').toUpperCase();
     }
@@ -1090,62 +1090,57 @@
       document.getElementById('detailSheet').classList.add('open');
     }
 
-    function flashPassed() {
-      if(Date.now()-lastDone<60000) scene('zoom',2350);
-      lastDone=Date.now();
-      const banner = document.getElementById('passedBanner');
+    let endScene;
+    function flashPassed(){
+      endScene?.();
+      const banner=$('passedBanner');
+      const actor=document.createElement('div');
+      actor.className='fetch-pup';
+      actor.innerHTML='<div class="run">'+pup+'</div>';
+      const sign='<g class="paper" stroke="#844524" stroke-width="1.6"><path d="M104 55L159 56Q163 59 168 55L222 54L225 118L103 120Z" fill="#fff9e9"/><path d="M104 55L159 56Q163 59 168 55L222 54" fill="none"/><path d="M210 119L225 104L225 118Z" fill="#f0c694"/><g font-family="system-ui,sans-serif" font-weight="900" font-size="20" text-anchor="middle" fill="#172451" stroke="none"><text x="163" y="82">Mission</text><text x="163" y="105">Complete</text></g></g>';
+      actor.querySelector('.head').insertAdjacentHTML('beforeend',sign);
+      const ball=document.createElement('div');
+      ball.className='fetch-ball';
+      banner.replaceChildren(actor,ball);
       banner.classList.add('show');
-      setTimeout(() => banner.classList.remove('show'), 1850);
+      const timers=[];
+      const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+      endScene=()=>{timers.forEach(clearTimeout);banner.classList.remove('show');banner.replaceChildren();endScene=null};
+      if(reduced.matches||!actor.animate){
+        actor.firstChild.className='';
+        later(2400,endScene);
+        return;
+      }
+      const rapid=Date.now()-lastDone<60000;
+      lastDone=Date.now();
+      const edge=innerWidth/2+185;
+      actor.animate([{transform:'translateX(-'+edge+'px)'},{transform:'translateX(0)'}],{duration:850,easing:'ease-out'});
+      later(840,()=>actor.firstChild.className='waiting');
+      later(2290,()=>{
+        ball.style.visibility='visible';
+        const half=innerWidth/2+42;
+        const frames=[];
+        for(let i=0;i<=80;i++){
+          const t=i/80;
+          const [start,span,height]=t<.61?[0,.61,166]:t<.86?[.61,.25,51]:[.86,.14,15];
+          const f=(t-start)/span;
+          const y=35-4*height*f*(1-f)-(start===0?85*(1-f):0);
+          frames.push({transform:'translate('+(half*(2*t-1))+'px,'+y+'px) rotate('+(t*840)+'deg)'});
+        }
+        ball.animate(frames,{duration:1260,fill:'forwards'});
+      });
+      later(3010,()=>{
+        const paper=actor.querySelector('.paper');
+        paper.animate([{transform:'translateY(0)'},{transform:'translateY(48px) rotate(9deg)',opacity:0}],{duration:290,fill:'forwards'});
+      });
+      later(3290,()=>{
+        actor.firstChild.className='run';
+        actor.animate([{transform:'translateX(0)'},{transform:'translateX('+edge+'px)'}],{duration:rapid?650:920,easing:'ease-in',fill:'forwards'});
+      });
+      later(4250,endScene);
     }
 
     // Cloud Sync
-    async function initCloud() {
-      if (!SUPABASE_KEY || SUPABASE_KEY.includes('YOUR_LEGACY')) {
-        setSyncStatus(false, 'LOCAL');
-        loadLocal();
-        return;
-      }
-
-      try {
-        supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-        window.supabase = supabase;
-        const { data, error } = await supabase
-          .from('missions')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          console.error('Supabase load error:', error);
-          setSyncStatus(false, 'OFFLINE');
-          loadLocal();
-          return;
-        }
-
-        useCloud = true;
-        missions = data || [];
-        setSyncStatus(true, 'LIVE SYNC');
-        renderMarkers();
-
-        supabase
-          .channel('missions-realtime')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'missions' }, async () => {
-            const { data: fresh } = await supabase
-              .from('missions')
-              .select('*')
-              .order('created_at', { ascending: false });
-            if (fresh) {
-              missions = fresh;
-              renderMarkers();
-            }
-          })
-          .subscribe();
-      } catch (err) {
-        console.error('Init error:', err);
-        setSyncStatus(false, 'OFFLINE');
-        loadLocal();
-      }
-    }
-
     const $ = id => document.getElementById(id);
     const input = $('searchInput'), results = $('searchResults');
     let editing = null, moving = false, dot, timer, request;
@@ -1387,18 +1382,39 @@
       if(e.key==='Escape') stopSearch();
     };
     $('searchBtn').onclick=()=>runSearch(true);
-    $('locateBtn').onclick=()=>{
-      stopSearch();
-      if(!navigator.geolocation) return alert('Location unavailable. Move the map to search another area.');
-      navigator.geolocation.getCurrentPosition(({coords})=>{
+    let watchId=null,following=false,centerNext=false;
+    function stopWatching(){
+      if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+      watchId=null;dot?.remove();dot=null;
+    }
+    function follow(on){
+      stopWatching();
+      following=on;
+      const btn=$('locateBtn');
+      btn.setAttribute('aria-pressed',String(on));
+      btn.title=on?'Stop showing my location':'Show my location';
+      btn.setAttribute('aria-label',btn.title);
+      if(!on||document.hidden)return;
+      if(!navigator.geolocation){follow(false);return alert('Location is unavailable.')}
+      centerNext=true;
+      watchId=navigator.geolocation.watchPosition(({coords})=>{
+        if(!following||document.hidden)return;
         const pos=[coords.latitude,coords.longitude];
-        if(!valley.contains(pos)) return alert('Your location is outside the Las Vegas Valley. The map will stay in Vegas.');
-        dot?.remove();
-        dot=L.circleMarker(pos,{radius:8,color:'#fff',fillColor:'#a6441d',fillOpacity:1,interactive:false}).addTo(map);
-        map.setView(pos,15);
-        if(input.value.trim()) runSearch();
-      },()=>alert('Location unavailable. Allow location access or move the map manually.'),{timeout:10000});
-    };
+        if(!valley.contains(pos)){follow(false);return alert('You’re outside the Las Vegas Valley. Location is off.')}
+        if(!dot)dot=L.circleMarker(pos,{radius:9,color:'#fff',weight:3,fillColor:'#147bea',fillOpacity:1,interactive:false}).addTo(map);
+        else dot.setLatLng(pos);
+        if(centerNext){map.setView(pos,15);centerNext=false}
+        else if(!map.getBounds().contains(pos)&&!moving&&!document.querySelector('.sheet.open'))map.panTo(pos);
+      },err=>{
+        if(!following||document.hidden)return;
+        if(err.code===3 && dot)return;
+        follow(false);alert('Couldn’t get your location. Check location permission and try again.');
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    }
+    $('locateBtn').onclick=()=>{stopSearch();follow(!following)};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWatching();else if(following)follow(true)});
+    window.addEventListener('pagehide',stopWatching);
+    window.addEventListener('pageshow',()=>{if(following&&watchId===null)follow(true)});
     $('editBtn').onclick=()=>{
       const m=missions.find(x=>x.id===selectedMissionId);
       if(m) form(m,m,m.id);
@@ -1410,18 +1426,7 @@
       map.setView(pendingCoords,16);
     };
     $('moveHint').onclick=()=>reposition(pendingCoords);
-    try {if(localStorage.getItem('listPlayer')==='CAIT') activePlayer='CAIT';} catch {}
-    document.querySelectorAll('.player-btn').forEach(b=>b.classList.toggle('active',b.dataset.player===activePlayer));
-    document.getElementById('backdrop').addEventListener('click', window.closeSheets);
-
-    document.querySelectorAll('.player-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activePlayer = btn.dataset.player;
-        try {localStorage.setItem('listPlayer',activePlayer);} catch {}
-        document.querySelectorAll('.player-btn').forEach(b => b.classList.toggle('active', b === btn));
-      });
-    });
-
+    $('backdrop').addEventListener('click',window.closeSheets);
     document.querySelectorAll('.chip').forEach(chip => {
       chip.addEventListener('click', () => {
         activeFilter = chip.dataset.cat;
@@ -1462,7 +1467,7 @@
         }
         if(id) missions=missions.map(m=>m.id===id?{...m,...changes}:m);
         else if(!missions.some(m=>m.id===mission.id)) missions.unshift(mission);
-        if(!useCloud) saveLocal();
+        
         renderMarkers();
         window.closeSheets();
         if(!id) requestAnimationFrame(()=>deliver(mission));
@@ -1482,7 +1487,7 @@
         if (error) return alert('Could not update this mission. Please try again.');
       } else {
         m.status = nextStatus;
-        saveLocal();
+
         renderMarkers();
       }
       if (nextStatus === 'completed') flashPassed();
@@ -1498,11 +1503,96 @@
         if (error) console.error('Delete error:', error);
       } else {
         missions = missions.filter(x => x.id !== m.id);
-        saveLocal();
+
         renderMarkers();
       }
     });
 
+let currentUser;
+    const login=$('login');
+    $('loginPup').innerHTML=pup;
+    let setup=false;
+    login.oncancel=e=>e.preventDefault();
+    function setMode(create){
+      setup=create;
+      $('inviteLine').hidden=!setup;
+      $('invite').required=setup;
+      $('pwLabel').querySelector('span').textContent=setup?'Choose a password (12+ characters)':'Password';
+      $('password').autocomplete=setup?'new-password':'current-password';
+      $('mode').textContent=setup?'Back to sign in':'First visit? Set up account';
+      $('enter').textContent=setup?'Create my account':'Sign in';
+      $('hint').textContent=setup?'Use your assigned email and private setup code.':'Sign in to your shared Las Vegas map.';
+      $('loginStatus').textContent='';
+    }
+    $('mode').onclick=()=>setMode(!setup);
+    $('credentials').onsubmit=async e=>{
+      e.preventDefault();
+      const email=$('email').value.trim().toLowerCase(), password=$('password').value;
+      $('enter').disabled=$('mode').disabled=true;
+      $('loginStatus').textContent='Connecting…';
+      try{
+        if(setup){
+          if(password.length<12||new TextEncoder().encode(password).length>72)throw Error('Choose at least 12 characters and at most 72 bytes.');
+          const code=$('invite').value.toLowerCase().replace(/[\s-]/g,'');
+          const {data,error}=await supabase.functions.invoke('list-enroll',{body:{email,password,code}});
+          if(error||!data?.ok)throw Error('Setup failed. Check your email and code, or sign in if already set up.');
+          $('invite').value='';
+          setMode(false);
+        }
+        const {error}=await supabase.auth.signInWithPassword({email,password});
+        if(error)throw Error('Could not sign in. Check your email and password.');
+        await openList();
+      }catch(err){$('loginStatus').textContent=err.message}
+      finally{$('enter').disabled=$('mode').disabled=false}
+    };
+    async function openList(){
+      const profile=await supabase.rpc('list_profile');
+      if(!['ELAN','CAIT'].includes(profile.data))throw Error('Unable to verify this account. Please sign in again.');
+      currentUser=(await supabase.auth.getSession()).data.session.user.id;
+      activePlayer=profile.data;
+      const {data,error}=await supabase.from('missions').select('*').order('created_at',{ascending:false});
+      if(error)throw Error('Could not load your list. Try signing in again.');
+      missions=data||[];
+      useCloud=true;
+      $('logout').textContent=(activePlayer==='ELAN'?'Elan':'Cait')+' · Sign out';
+      setSyncStatus(true,'LIVE SYNC');
+      renderMarkers();
+      supabase.channel('missions-realtime').on('postgres_changes',{event:'*',schema:'public',table:'missions'},async()=>{
+        const {data:fresh}=await supabase.from('missions').select('*').order('created_at',{ascending:false});
+        if(fresh&&useCloud){missions=fresh;renderMarkers()}
+      }).subscribe();
+      try{localStorage.removeItem('listPlayer')}catch{}
+      $('credentials').reset();
+      login.close();
+      window.refreshAlertsButton();
+    }
+    $('logout').onclick=async()=>{
+      if(!confirm('Sign out on this device and turn off its alerts?'))return;
+      follow(false);
+      $('logout').disabled=true;
+      try {
+        const sub=await (await navigator.serviceWorker?.getRegistration('./'))?.pushManager?.getSubscription();
+        if(sub){
+          const {error}=await supabase.rpc('list_unsubscribe',{target:sub.endpoint});
+          const removed=await sub.unsubscribe().catch(()=>false);
+          if(error&&!removed)alert('Could not turn off notifications. Check your phone settings.');
+        }
+      }catch{alert('Check your phone settings to confirm notifications are off.')}
+      await supabase.auth.signOut({scope:'local'});
+      location.reload();
+    };
+    async function initCloud(){
+      login.showModal();
+      supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+      window.supabase=supabase;
+      supabase.auth.onAuthStateChange((event,session)=>{
+        if(useCloud&&(event==='SIGNED_OUT'||(session&&session.user.id!==currentUser))) location.reload();
+      });
+      try{
+        const {data}=await supabase.auth.getSession();
+        if(data.session)await openList();
+      }catch(err){$('loginStatus').textContent=err.message}
+    }
     initCloud();
   </script>
  <!-- Native Web Push Registration -->
@@ -1530,17 +1620,24 @@
     return current.length === key.length && key.every((b,i) => current[i] === b);
   }
 
-  async function refreshAlertsButton() {
-    if (!navigator.serviceWorker || !window.PushManager || !window.Notification) return;
-    try {
-      const reg = await navigator.serviceWorker.getRegistration("./");
-      const sub = await reg?.pushManager.getSubscription();
-      if (Notification.permission === "granted" && usesCurrentKey(sub) &&
-          !localStorage.getItem("theListPushSavePending")) return;
-    } catch {}
-    alertsButton.style.display = "block";
+  async function bindPush(sub){
+    const j=sub.toJSON();
+    const {error}=await window.supabase.rpc('list_subscribe',{target:j.endpoint,keydata:j.keys.p256dh,authdata:j.keys.auth});
+    if(error)throw error;
+    alertsButton.style.display='none';
   }
-  refreshAlertsButton();
+  async function refreshAlertsButton(){
+    if(!navigator.serviceWorker||!window.PushManager||!window.Notification)return;
+    try{
+      const sub=await (await navigator.serviceWorker.getRegistration('./'))?.pushManager?.getSubscription();
+      if(Notification.permission==='granted'&&usesCurrentKey(sub)){
+        await bindPush(sub);
+        return;
+      }
+    }catch{}
+    alertsButton.style.display='block';
+  }
+  window.refreshAlertsButton=refreshAlertsButton;
 
   alertsButton.addEventListener("click", async () => {
     try {
@@ -1563,29 +1660,13 @@
         await sub.unsubscribe();
         sub = null;
       }
-      try { localStorage.setItem("theListPushSavePending", "1"); } catch {}
+
       if (!sub) sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: key,
       });
 
-      const subJson = sub.toJSON();
-      const { error } = await window.supabase.from("push_subscriptions").upsert(
-        {
-          endpoint: subJson.endpoint,
-          p256dh: subJson.keys.p256dh,
-          auth: subJson.keys.auth,
-        },
-        { onConflict: "endpoint" }
-      );
-
-      if (error) {
-        alert("Could not save subscription: " + error.message);
-        return;
-      }
-
-      try { localStorage.removeItem("theListPushSavePending"); } catch {}
-      alertsButton.style.display = "none";
+      await bindPush(sub);
       alert("Notifications enabled!");
     } catch (err) {
       alert("Push setup error: " + err.message);
