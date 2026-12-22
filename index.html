@@ -578,7 +578,9 @@
       #pet[data-act=treat]::after{animation:snack 1s both}
       #pet[data-act=treat] .head,#pet[data-act=sniff] .head{animation:sniff .32s infinite alternate}
       #pet[data-act=sleep]::after{animation:dream 2s infinite}
-      .run{animation:dash 2.2s linear both}
+      .delivery .arrived .head{animation:tilt .5s}
+      .delivery .plume{animation:wag .16s infinite alternate}
+      .delivery .at-pin strong{animation:hop .4s}
       .zoom{animation:zoomies 2.3s linear both}
       .peek{animation:peek 2.4s both}
       .run .pup,.zoom .pup{animation:bound .32s infinite}
@@ -606,7 +608,12 @@
       @keyframes print{0%,100%{opacity:0}30%{opacity:1}}
     }
     @media(prefers-reduced-motion:reduce){.dog-act,.tracks{display:none}}
-</style>
+ #barkToggle{flex:none;border-radius:18px;padding:0 10px;border:1px solid #dfc9b4;background:#fff9ef;font-size:15px;cursor:pointer}
+    .delivery{pointer-events:none}
+    .runner strong{display:none;position:absolute;top:-33px;left:20px;border-radius:15px;background:#fff9ef;border:2px solid #167158;padding:5px 11px;color:#172451;font:800 14px system-ui}
+    .runner.at-pin strong{display:block}
+    .runner .pup{filter:drop-shadow(0 2px 2px #45221044)}
+    </style>
 </head>
 <body>
 <template id="pupTemplate"><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
@@ -653,13 +660,14 @@
 
     <div class="search-wrap">
       <div class="search-bar">
-        <input id="searchInput" type="text" placeholder="Search Las Vegas Valley" autocomplete="off" />
+        <input id="searchInput" type="text" placeholder="Search Vegas businesses & places" autocomplete="off" />
         <button class="search-btn" id="locateBtn" aria-label="My location">◎</button><button class="search-btn" id="searchBtn">GO</button>
       </div>
       <div class="search-results" id="searchResults"></div>
     </div>
 
     <div class="chips" id="filterChips">
+      <button id="barkToggle" aria-label="Mute Winston’s bark">🔊</button>
       <button class="chip active" data-cat="all">All</button>
       <button class="chip" data-cat="star">⭐ Spots</button>
       <button class="chip" data-cat="food">🌮 Food</button>
@@ -781,6 +789,88 @@
       pet.dataset.act=name;
       if(ms) actionTimer=setTimeout(()=>pet.dataset.act='',ms);
     }
+
+    let speaker, muted=false, delivery;
+    const sound=document.getElementById('barkToggle');
+    try{muted=localStorage.getItem('winstonMuted')==='1'}catch{}
+    function soundLabel(){
+      sound.textContent=muted?'🔇':'🔊';
+      sound.setAttribute('aria-label',muted?'Turn Winston’s bark on':'Mute Winston’s bark');
+      sound.title=sound.getAttribute('aria-label');
+    }
+    soundLabel();
+    // Unlock Web Audio inside a tap before the asynchronous database write.
+    function primeBark(){
+      if(muted)return;
+      try{
+        speaker ||= new (window.AudioContext||window.webkitAudioContext)();
+        speaker.resume().catch(()=>{});
+        const silent=speaker.createBufferSource();
+        silent.buffer=speaker.createBuffer(1,1,speaker.sampleRate);
+        silent.connect(speaker.destination);
+        silent.start();
+      }catch{}
+    }
+    function bark(){
+      if(muted||document.hidden||speaker?.state!=='running')return;
+      const rate=speaker.sampleRate, buf=speaker.createBuffer(1,Math.round(rate*.29),rate);
+      const wave=buf.getChannelData(0);
+      let phase=0,air=0;
+      for(let i=0;i<wave.length;i++){
+        const t=i/rate;
+        const pitch=170+155*Math.exp(-Math.pow((t-.055)/.06,2))+9*Math.sin(86*t);
+        phase+=2*Math.PI*pitch/rate;
+        air=.85*air+.15*(Math.random()*2-1);
+        const env=Math.min(1,t/.012)*Math.pow(1-t/.29,1.6);
+        const pulse=Math.tanh(3*Math.sin(phase)+.9*Math.sin(phase*2)+air*3);
+        wave[i]=env*(pulse*.44+air*1.45+.22*Math.sin(phase*3)+.17*Math.sin(phase*5));
+      }
+      const src=speaker.createBufferSource(),band=speaker.createBiquadFilter(),gain=speaker.createGain();
+      src.buffer=buf;band.type='bandpass';band.Q.value=.85;
+      band.frequency.setValueAtTime(1250,speaker.currentTime);
+      band.frequency.exponentialRampToValueAtTime(470,speaker.currentTime+.22);
+      gain.gain.value=.48;
+      src.connect(band).connect(gain).connect(speaker.destination);src.start();
+    }
+    sound.onclick=()=>{
+      muted=!muted;
+      try{localStorage.setItem('winstonMuted',muted?'1':'0')}catch{}
+      soundLabel();
+      if(!muted){primeBark();setTimeout(bark,100)}
+    };
+    function deliver(m){
+      delivery?.();
+      if(document.hidden)return;
+      if(activeFilter!=='all'&&activeFilter!==m.category) document.querySelector('.chip[data-cat="all"]').click();
+      const point=[m.lat,m.lng];
+      map.stop();
+      map.setView(point,Math.max(15,map.getZoom()),{animate:false});
+      const dest=map.latLngToContainerPoint(point);
+      const left=dest.x>=map.getSize().x/2;
+      const icon=L.divIcon({className:'delivery',iconSize:[104,60],iconAnchor:[left?115:-11,27],
+        html:'<div class="runner"><div class="facing" style="transform:scaleX('+(left?1:-1)+')"><div class="run">'+pup+'</div></div><strong>Woof!</strong></div>'});
+      const dog=L.marker(point,{icon,interactive:false,keyboard:false,zIndexOffset:1200}).addTo(map);
+      const runner=dog.getElement().querySelector('.runner');
+      let cleanupTimer,trip;
+      delivery=()=>{clearTimeout(cleanupTimer);trip?.cancel();dog.remove();delivery=null};
+      function arrive(){
+        if(!map.hasLayer(dog))return;
+        runner.querySelector('.run').className='arrived';
+        runner.classList.add('at-pin');
+        cleanupTimer=setTimeout(delivery,1400);
+        bark();
+      }
+      if(reduced.matches||!runner.animate){arrive();return}
+      const dx=left?-dest.x-8:map.getSize().x-dest.x+8;
+      const dy=Math.min(165,map.getSize().y-dest.y-143);
+      trip=runner.animate([
+        {transform:'translate('+dx+'px,'+dy+'px)'},
+        {transform:'translate('+dx*.46+'px,'+dy*.7+'px)',offset:.48},
+        {transform:'translate(0,0)'}
+      ],{duration:Math.min(1900,950+Math.abs(dx)*.85),easing:'ease-out'});
+      trip.onfinish=arrive;
+    }
+
     function scene(type,ms){
       if(reduced.matches||document.hidden) return;
       document.querySelector('.dog-act')?.remove();
@@ -1146,6 +1236,76 @@
       if(center) return {...center,title:'Map center • check pin'};
       throw Error();
     }
+
+    // Branches verified against brokencoffeeus.com/pages/locations.
+    // Coordinates are street-address points from Clark County, not suite entrances.
+    const coffeeBranches=[
+      ['Cheongdam Food Hall','8610 Spring Mountain Rd',36.12636,-115.2796095],
+      ['Pacific Asian Plaza','5115 Spring Mountain Rd #123',36.125595,-115.2112455],
+      ['Fort Apache','5135 S Fort Apache Rd',36.0956216,-115.2974231],
+      ['Silverado Ranch','45 E Silverado Ranch Blvd #115',36.013176,-115.1704305],
+      ['Durango Casino Lobby','6915 S Durango Dr',36.063234,-115.2821115]
+    ];
+    function branchMatches(q){
+      const key=normalize(q.replace(/\b(las vegas|nv|nevada)\b/gi,''));
+      if(key.length<3) return [];
+      return coffeeBranches.filter(([label,address])=>normalize('Broken Coffee '+label+' '+address).includes(key)||
+        (key.startsWith('broken')&&normalize(label+address).includes(key.replace(/^broken(coffee)?/,''))))
+        .map(([label,address,lat,lng])=>({properties:{name:'Broken Coffee',street:address,city:label,osm_value:'cafe'},geometry:{coordinates:[lng,lat]}}));
+    }
+    const businessCache=new Map();
+    async function directory(q,county,signal){
+      const words=q.toUpperCase().replace(/\b(LAS VEGAS|NEVADA|NV|NEAR ME)\b/g,' ').match(/[A-Z0-9]+/g)?.slice(0,6);
+      if(!words || words.join('').length<3 || /^\d+$/.test(words[0])) return [];
+      const name=county?'USER_LocationName':'DBANAME';
+      const key=name+words.join(' ');
+      if(businessCache.has(key)) return businessCache.get(key);
+      const fields=county?'USER_LocationName,USER_AddressLine1,USER_unitLine,USER_City,USER_CredentialDescription':'DBANAME,BUS_ADDRESS,BUS_CITY,LICENSECATDESC';
+      const where=(county?"USER_StatusDescription='Licensed'":"LICSTATUS='Active'")+" AND UPPER("+name+") LIKE '%"+words.join('%')+"%'";
+      const params=new URLSearchParams({where,outFields:fields,outSR:'4326',resultRecordCount:'30',f:'json'});
+      const base=county?'https://maps.clarkcountynv.gov/arcgis/rest/services/BusinessLicense/BusinessLicenseData/MapServer/1':'https://mapdata.lasvegasnevada.gov/clvgis/rest/services/DevelopmentServices/Business_Licenses/MapServer/0';
+      const res=await fetch(base+'/query?'+params,{signal,credentials:'omit'});
+      if(!res.ok) throw Error();
+      const data=await res.json();
+      if(!data.features) throw Error();
+      const matches=[];
+      for(const {attributes:a,geometry:g} of data.features){
+        if(!g||!a[name]||!Number.isFinite(g.x)||!Number.isFinite(g.y)) continue;
+        const street=county?[a.USER_AddressLine1,a.USER_unitLine].filter(Boolean).join(' '):a.BUS_ADDRESS;
+        const type=(a.USER_CredentialDescription||a.LICENSECATDESC||'');
+        if(!street||/home occupation|home.based|residential|mobile vendor/i.test(type))continue;
+        matches.push({properties:{name:a[name].trim(),street,city:a.USER_City||a.BUS_CITY||'Las Vegas',
+          osm_value:/restaurant|food service/i.test(type)?'restaurant':'',source:county?'Clark County':'City of Las Vegas'},geometry:{coordinates:[g.x,g.y]}});
+      }
+      if(businessCache.size>60) businessCache.clear();
+      businessCache.set(key,matches);
+      return matches;
+    }
+    async function lookup(q,params,signal,paint){
+      const branches=branchMatches(q);
+      const groups=[branches,[],[],[]];
+      let successes=0;
+      if(branches.length) paint(branches);
+      const jobs=[
+        fetch('https://photon.komoot.io/api/?'+params,{signal}).then(async r=>{
+          if(!r.ok) throw Error();
+          return (await r.json()).features||[];
+        }),
+        directory(q,true,signal),directory(q,false,signal)
+      ];
+      await Promise.allSettled(jobs.map(async(job,i)=>{
+        const rows=await job;
+        if(signal.aborted)return;
+        successes++;
+        groups[i+1]=rows;
+        if(rows.length)paint(groups.flat());
+      }));
+      if(!signal.aborted){
+        if(!successes&&!branches.length)throw Error();
+        paint(groups.flat());
+      }
+    }
+
     async function runSearch(manual=false){
       stopSearch();
       let q=input.value.trim();
@@ -1154,9 +1314,12 @@
       const ctl=request=new AbortController();
       const stale=()=>ctl.signal.aborted;
       act('sniff',12000);
+      let painted=false;
       const timeout=setTimeout(()=>{
         if(stale()) return;
         ctl.abort();
+        if(pet.dataset.act==="sniff") act("",0);
+        if(painted)return;
         results.replaceChildren();
         row('Search timed out','Tap Go to retry.');
       },12000);
@@ -1174,35 +1337,41 @@
         if(parsed) q=parsed;
         const center=map.getCenter();
         const params=new URLSearchParams({q,bbox:valley.toBBoxString(),lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
-        const res=await fetch('https://photon.komoot.io/api/?'+params,{signal:ctl.signal});
-        if(!res.ok) throw Error();
-        const json=await res.json();
-        if(stale()) return;
+        let previous='';
+        await lookup(q,params,ctl.signal,features=>{
+        if(stale())return;
         const places=[];
-        for(const f of json.features||[]){
+        for(const f of features){
           const p=f.properties||{}, [lng,lat]=f.geometry.coordinates;
           if(!inVegas({lat,lng})) continue;
           const street=[p.housenumber,p.street].filter(Boolean).join(' ');
           const title=p.name||street||q;
           const notes=[p.name&&street,p.city||p.district,p.state,p.postcode,p.country].filter(Boolean).join(', ');
           const dist=map.distance(center,[lat,lng]);
+          if(/^broken coffee\b/i.test(title)&&places.some(x=>x.title==='Broken Coffee'&&map.distance([x.lat,x.lng],[lat,lng])<210))continue;
           const prior=places.find(x=>normalize(x.title)===normalize(title) &&
             (!x.number || !p.housenumber || x.number===p.housenumber) &&
             map.distance([x.lat,x.lng],[lat,lng])<(p.street && x.street===p.street?120:35));
-          const kind=/\b(tacos?|pizzeria|taqueria|sushi|burger|ramen|restaurant)\b/i.test(title)?'food':category(p.osm_value);
+          const kind=/\b(coffee|cafe|espresso|boba|tea)\b/i.test(title)?'drinks':/\b(tacos?|pizzeria|taqueria|sushi|burger|ramen|restaurant)\b/i.test(title)?'food':category(p.osm_value);
           if(prior){
             if(!prior.number && p.housenumber) Object.assign(prior,{notes,number:p.housenumber});
             if(prior.category==='star' || kind==='food') prior.category=kind;
-          }else places.push({title,notes,lat,lng,dist,category:kind,street:p.street,number:p.housenumber});
+          }else places.push({title,notes,lat,lng,dist,source:p.source,category:kind,street:p.street,number:p.housenumber});
         }
-        results.replaceChildren();
         places.sort((a,b)=>Number(normalize(b.title)===normalize(q))-Number(normalize(a.title)===normalize(q))||a.dist-b.dist);
-        for(const p of places.slice(0,8)){
+        const visible=places.slice(0,12);
+        const signature=JSON.stringify(visible);
+        if(signature===previous)return;
+        previous=signature;
+        painted=true;
+        results.replaceChildren();
+        for(const p of visible){
           const d=p.dist/1609.344;
-          row(CAT_ICONS[p.category]+' '+p.title,(duplicate(p)?'Saved · ':'')+d.toFixed(d<10?1:0)+' mi from map center · '+p.notes,()=>choose(p));
+          row(CAT_ICONS[p.category]+' '+p.title,(duplicate(p)?'Saved · ':'')+d.toFixed(d<10?1:0)+' mi from map center · '+p.notes+(p.source?' · '+p.source:''),()=>choose(p));
         }
         if(!places.length) row('No Las Vegas Valley matches','Try a different name or a local Maps link.');
         row('Search Google Maps ↗','Paste a shared place link here to add it.',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' Las Vegas NV'),'_blank','noopener'));
+        });
       }catch{
         if(stale()) return;
         results.replaceChildren();
@@ -1282,6 +1451,7 @@
       const existing=duplicate(changes);
       if(existing && !confirm(existing.title+' is already saved nearby. Save another pin?')) return;
       const id=editing;
+      if(!id)primeBark();
       const mission={...changes,id:id||'m'+Date.now(),status:'active',added_by:activePlayer,created_at:Math.floor(Date.now()/1000)};
       $('saveMissionBtn').disabled=true;
       try{
@@ -1295,7 +1465,7 @@
         if(!useCloud) saveLocal();
         renderMarkers();
         window.closeSheets();
-        if(!id) scene('run',2250);
+        if(!id) requestAnimationFrame(()=>deliver(mission));
       } catch(err){alert('Save error: '+err.message);}
       finally{$('saveMissionBtn').disabled=false;}
     });
