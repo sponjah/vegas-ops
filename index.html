@@ -658,7 +658,17 @@
     .btn[hidden],.fab[hidden],.spaceBar [hidden]{display:none!important}
     @media(max-height:680px){.hud-top{gap:4px}.spaceBar button{padding:6px 10px}.search-results{max-height:30dvh}}
 
-</style>
+    .hereDot{pointer-events:none}
+    .hereDot span,.hereDot::before,.hereDot::after{position:absolute;inset:0;border-radius:50%;box-sizing:border-box}
+    .hereDot span{background:#147af5;border:3px solid white;box-shadow:0 1px 5px #10294f73, inset 0 1px 2px #75bdff}
+    .hereDot::before,.hereDot::after{content:"";background:#2185ff38}
+    .hereDot::before{inset:-10px}
+    .hereDot::after{z-index:-1;animation:locationPulse 2.2s ease-out infinite}
+    @keyframes locationPulse{from{transform:scale(1);opacity:1}to{transform:scale(3.8);opacity:0}}
+    @media(prefers-reduced-motion:reduce){.hereDot::after{animation:none}}
+    #geoHint{position:fixed;z-index:1200;bottom:calc(118px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90vw,370px);box-sizing:border-box;border-radius:16px;padding:12px 16px;background:#172451;color:white;text-align:center;font:600 14px/1.4 system-ui;pointer-events:none}
+    #geoHint:empty{display:none}
+  </style>
 </head>
 <body>
 <template id="pupTemplate"><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
@@ -691,6 +701,7 @@
 <path d="M174 43L180 42" stroke="#f5c9a4" stroke-width="2"/>
 </g></g></svg></template>
   <div id="map"></div>
+  <div id="geoHint" role="status"></div>
 
   <div class="hud-top">
     <div class="hud-row">
@@ -1422,39 +1433,80 @@
       if(e.key==='Escape') stopSearch();
     };
     $('searchBtn').onclick=()=>runSearch(true);
-    let watchId=null,following=false,centerNext=false;
-    function stopWatching(){
-      if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-      watchId=null;dot?.remove();dot=null;
+    let watchId=null,following=false,centerNext=false,watchEpoch=0,hintTimer;
+    const locate=$('locateBtn');
+    const herePane=map.createPane('myLocation');
+    herePane.style.zIndex='625';
+    herePane.style.pointerEvents='none';
+    const hereIcon=L.divIcon({className:'hereDot',iconSize:[22,22],iconAnchor:[11,11],html:'<span></span>'});
+    function locationHint(message){
+      clearTimeout(hintTimer);
+      $('geoHint').textContent=message;
+      if(message)hintTimer=setTimeout(()=>$('geoHint').textContent='',5500);
     }
-    function follow(on){
+    function locationState(on,label){
+      locate.setAttribute('aria-pressed',String(on));
+      locate.title=label;
+      locate.setAttribute('aria-label',label);
+    }
+    function stopWatching(){
+      watchEpoch++;
+      if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+      watchId=null;dot?.remove();dot=null;centerNext=false;
+    }
+    function follow(on,center=!trip){
       stopWatching();
       following=on;
-      const btn=$('locateBtn');
-      btn.setAttribute('aria-pressed',String(on));
-      btn.title=on?'Stop showing my location':'Show my location';
-      btn.setAttribute('aria-label',btn.title);
-      if(!on||document.hidden)return;
-      if(!navigator.geolocation){follow(false);return alert('Location is unavailable.')}
-      centerNext=true;
-      watchId=navigator.geolocation.watchPosition(({coords})=>{
-        if(!following||document.hidden)return;
-        const pos=[coords.latitude,coords.longitude];
-        if(!trip&&!valley.contains(pos)){follow(false);return alert('You’re outside the Las Vegas Valley. Location is off.')}
-        if(!dot)dot=L.circleMarker(pos,{radius:9,color:'#fff',weight:3,fillColor:'#147bea',fillOpacity:1,interactive:false}).addTo(map);
-        else dot.setLatLng(pos);
-        if(centerNext){map.setView(pos,15);centerNext=false}
-        else if(!map.getBounds().contains(pos)&&!moving&&!document.querySelector('.sheet.open'))map.panTo(pos);
-      },err=>{
-        if(!following||document.hidden)return;
-        if(err.code===3 && dot)return;
-        follow(false);alert('Couldn’t get your location. Check location permission and try again.');
-      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      locationHint('');
+      locationState(on,on?'Finding your location':'Show my location');
+      if(!on||document.hidden||!useCloud)return;
+      if(!navigator.geolocation){follow(false);locationHint('Location is unavailable on this device.');return}
+      centerNext=center;
+      const epoch=watchEpoch;
+      const failed=err=>{
+        if(epoch!==watchEpoch||document.hidden)return;
+        if(err.code===3){
+          locationHint('Still looking for your location. Tap ◎ to retry.');
+          if(dot){dot.remove();dot=null}
+          locationState(true,'Retry location');
+          return;
+        }
+        follow(false);
+        locationHint(err.code===1?'Allow location access for The List in Settings, then tap ◎.':'Location unavailable. Tap ◎ to retry.');
+      };
+      try{
+        watchId=navigator.geolocation.watchPosition(({coords})=>{
+          if(epoch!==watchEpoch||!following||document.hidden)return;
+          const pos=[coords.latitude,coords.longitude];
+          if(!trip&&!valley.contains(pos)){
+            follow(false);locationHint('Outside the Las Vegas Valley. My List stays in Vegas.');return;
+          }
+          locationHint('');
+          if(!dot)dot=L.marker(pos,{icon:hereIcon,pane:'myLocation',interactive:false,keyboard:false}).addTo(map);
+          else dot.setLatLng(pos);
+          if(centerNext&&!moving&&!document.querySelector('.sheet.open,dialog[open],.search-results.open')){
+            map.setView(pos,15,{animate:false});
+          }
+          centerNext=false;
+          locationState(true,'My location · tap to recenter or turn off when centered');
+        },failed,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      }catch{failed({code:2})}
     }
-    $('locateBtn').onclick=()=>{stopSearch();follow(!following)};
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWatching();else if(following)follow(true)});
+    map.on('dragstart zoomstart',()=>{centerNext=false});
+    locate.onclick=()=>{
+      stopSearch();
+      if(!dot){follow(true,true);if(following)locationHint('Finding your location…');return}
+      const pos=dot.getLatLng();
+      if(map.getZoom()<15||map.latLngToContainerPoint(pos).distanceTo(map.getSize().divideBy(2))>30){
+        map.setView(pos,Math.max(15,map.getZoom()),{animate:false});
+      }else{follow(false);locationHint('Location off. Tap ◎ to show it again.')}
+    };
+    function resumeLocation(){
+      if(useCloud&&following&&watchId===null&&!document.hidden)follow(true);
+    }
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWatching();else resumeLocation()});
     window.addEventListener('pagehide',stopWatching);
-    window.addEventListener('pageshow',()=>{if(following&&watchId===null)follow(true)});
+    window.addEventListener('pageshow',resumeLocation);
     $('editBtn').onclick=()=>{
       const m=missions.find(x=>x.id===selectedMissionId);
       if(m) form(m,m,m.id);
@@ -1668,7 +1720,7 @@ async function loadScope(id,reset=false){
   const change=reset||scope()!==(next?.id||null)||(trip?.edit&&!next?.edit);
   trip=next;
   if(change){
-    revision++;window.closeSheets();input.value='';follow(false);cancelPickup?.();delivery?.();endScene?.();
+    revision++;window.closeSheets();input.value='';stopWatching();cancelPickup?.();delivery?.();endScene?.();
     missions=[];editing=null;selectedMissionId=null;activeFilter='all';
     document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.cat==='all'));
     renderMarkers();map.stop();map.setMaxBounds(trip?L.latLngBounds([]):valley);
@@ -1794,7 +1846,7 @@ async function openList(){
   $('logout').textContent=activePlayer+' · Sign out';
   supabase.channel('missions-realtime').on('postgres_changes',{event:'*',schema:'public',table:'missions'},syncLists).subscribe();
   setInterval(syncLists,45000);document.addEventListener('visibilitychange',syncLists);
-  $('credentials').reset();login.close();window.refreshAlertsButton();
+  $('credentials').reset();login.close();follow(true);window.refreshAlertsButton();
 }
 
 $('logout').onclick=async()=>{
