@@ -544,15 +544,106 @@
     }
     @media(max-width:360px){.brand-badge .winston{width:48px}.brand-copy{font-size:17px}.player-btn{padding:8px}.brand-badge{padding-right:9px}}
     #enablePushBtn{background:#96421f!important;bottom:calc(82px + env(safe-area-inset-bottom))!important}
-  </style>
+  
+    .winston{position:relative;display:block;background:none;mix-blend-mode:normal;filter:none;border:0;padding:0;overflow:visible}
+    #pet{cursor:pointer;touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:44px}
+    .pup{width:100%;display:block;overflow:visible;pointer-events:none}
+    .pup .head{transform-origin:143px 50px}
+    .pup .left{transform-origin:124px 20px}
+    .pup .right{transform-origin:166px 21px}
+    .pup .plume{transform-origin:50px 59px}
+    .pup .eyes{transform-origin:150px 33px}
+    .pup .front{transform-origin:120px 80px}
+    .pup .hind{transform-origin:51px 78px}
+    #pet[data-act=sleep] .eyes{transform:scaleY(.1)}
+    #pet[data-act=sleep] .head{transform:translateY(13px) rotate(10deg)}
+    #pet[data-act=sleep]::after,#pet[data-act=treat]::after{position:absolute;right:0;top:0;content:"z Z";color:#172451;font:bold 13px system-ui}
+    #pet[data-act=treat]::after{content:"🦴";font-size:19px}
+    #pick{background:#aff0d1;color:#153f38;border-color:#70c19d;letter-spacing:0;text-transform:none}
+    .hud-bottom{gap:6px}
+    .hud-bottom .fab{justify-content:center;white-space:nowrap;padding-inline:clamp(7px,3vw,16px)}
+    @media(max-width:380px){.hud-bottom .fab{font-size:11px;letter-spacing:0;padding-inline:7px}}
+    .dog-act,.tracks{pointer-events:none;position:fixed;z-index:2540}
+    .dog-act{width:126px;bottom:calc(98px + env(safe-area-inset-bottom));filter:drop-shadow(0 3px 2px #43231738)}
+    .dog-act.run,.dog-act.zoom{left:-140px}
+    .dog-act.peek{right:12px;bottom:calc(53px + env(safe-area-inset-bottom));z-index:990;width:95px}
+    .dog-act.dig{left:calc(50% - 68px);background:#fff9ef;padding:5px;border-radius:22px;width:136px}
+    .tracks{left:50%;top:50%;width:32px;height:32px}
+    @media(prefers-reduced-motion:no-preference){
+      #pet[data-act=wag] .plume,.dog-act .plume,.show .plume{animation:wag .16s ease-in-out infinite alternate}
+      #pet[data-act=wag] .ear,.run .ear,.zoom .ear,.show .ear{animation:flop .23s infinite alternate}
+      #pet[data-act=blink] .eyes{animation:blink .28s}
+      #pet[data-act=tilt] .head,.peek .head{animation:tilt 1.6s}
+      #pet[data-act=roll] .pup{animation:roll .85s ease-in-out}
+      #pet[data-act=treat]::after{animation:snack 1s both}
+      #pet[data-act=treat] .head,#pet[data-act=sniff] .head{animation:sniff .32s infinite alternate}
+      #pet[data-act=sleep]::after{animation:dream 2s infinite}
+      .run{animation:dash 2.2s linear both}
+      .zoom{animation:zoomies 2.3s linear both}
+      .peek{animation:peek 2.4s both}
+      .run .pup,.zoom .pup{animation:bound .32s infinite}
+      .run .front,.zoom .front,.run .hind.far,.zoom .hind.far{animation:stride .16s infinite alternate}
+      .run .hind:not(.far),.zoom .hind:not(.far),.run .front.far,.zoom .front.far{animation:stride .16s infinite alternate-reverse}
+      .dig .head{animation:sniff .19s infinite alternate}
+      .dig .front{animation:stride .15s infinite alternate}
+      .dig .front.far{animation-direction:alternate-reverse}
+      .dig .pup{transform:rotate(12deg)}
+      .show .winston{animation:hop .52s ease-in-out 3}
+      .tracks{animation:print .68s both}
+      @keyframes wag{from{transform:rotate(-28deg)}to{transform:rotate(21deg)}}
+      @keyframes flop{to{transform:rotate(22deg)}}
+      @keyframes blink{50%{transform:scaleY(.06)}}
+      @keyframes tilt{35%,65%{transform:rotate(-16deg)}}
+      @keyframes roll{50%{transform:translateY(-6px) rotate(180deg) scale(.76)}to{transform:rotate(360deg)}}
+      @keyframes snack{from{transform:translate(14px,-12px)}75%,100%{transform:translate(5px,11px) scale(.1);opacity:0}}
+      @keyframes sniff{from{transform:rotate(7deg)}to{transform:translateY(8px) rotate(22deg)}}
+      @keyframes dream{from{opacity:0}35%{opacity:1}to{transform:translate(10px,-18px);opacity:0}}
+      @keyframes dash{to{transform:translateX(calc(100vw + 150px))}}
+      @keyframes zoomies{32%{transform:translateX(100vw)}35%{transform:translateX(100vw) scaleX(-1)}64%{transform:translateX(140px) scaleX(-1)}67%{transform:translateX(140px)}100%{transform:translateX(calc(100vw + 150px))}}
+      @keyframes stride{from{transform:rotate(-37deg)}to{transform:rotate(37deg)}}
+      @keyframes bound{50%{transform:translateY(-10px) rotate(-4deg)}}
+      @keyframes peek{0%,100%{transform:translateY(50px);opacity:0}25%,75%{transform:translateY(0);opacity:1}}
+      @keyframes print{0%,100%{opacity:0}30%{opacity:1}}
+    }
+    @media(prefers-reduced-motion:reduce){.dog-act,.tracks{display:none}}
+</style>
 </head>
 <body>
+<template id="pupTemplate"><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#502317" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#ac4d22">
+<path class="plume" d="M51 64Q17 65 9 21Q7 15 13 19L23 28L21 22Q31 26 35 40L36 34Q44 41 43 49L56 56Z"/>
+<g fill="#7c351b">
+<path class="hind far" d="M47 76L47 99Q48 104 65 102Q70 96 60 94L67 75Z"/>
+<path class="front far" d="M123 76L127 98Q129 103 144 101Q148 94 138 92L140 71Z"/>
+</g>
+<path d="M40 89C24 78 33 48 54 48Q85 51 112 45L129 32L155 57Q157 87 133 91L119 87L122 91L106 86Q83 80 62 86Z"/>
+<path stroke="none" fill="#ce7031" d="M40 62Q47 50 61 53Q82 55 104 50Q87 60 57 58Z"/>
+<path class="hind" d="M59 70Q67 80 55 91L56 96Q68 96 64 105H42Q39 105 39 100L41 86Q33 78 40 68"/>
+<path fill="#df8840" stroke="none" d="M121 61L150 56L145 80L148 77L137 89L128 83L126 89L116 74L121 77Z"/>
+<path class="front" d="M110 78L111 101Q111 106 117 106H135Q138 98 125 96L127 82"/>
+<path fill="#8eebc3" d="M114 53Q130 66 155 58L153 70Q130 80 113 63Z"/>
+<circle cx="141" cy="76" r="8.5" fill="#ffc457" stroke-width="2"/>
+<path d="M136 73L139 79L141 75L143 79L146 73" fill="none" stroke-width="1.7"/>
+<g class="head">
+<path class="ear right" d="M158 18Q184 6 191 38L187 34Q194 57 183 69L183 62L174 70L163 60Z" fill="#843217"/>
+<path d="M117 38Q112 8 141 8L137 4Q151 2 157 9Q173 10 176 33L178 43Q178 61 154 61Q122 65 117 38Z"/>
+<path d="M135 42Q146 43 151 30Q161 26 168 40L184 44Q187 57 170 63Q151 67 135 51" fill="#dd803b" stroke="none"/>
+<path fill="#763019" class="ear left" d="M131 18C110 5 96 24 97 46L101 42Q95 60 106 72L107 65Q112 75 123 75L120 70Q138 74 135 48L132 53Q137 28 131 18Z"/>
+<path class="ear left" stroke="#bb5d2b" stroke-width="4" fill="none" d="M119 21Q105 27 105 50M124 33Q115 52 120 61"/>
+<g class="eyes" fill="#45221a" stroke="#311912" stroke-width="2">
+<ellipse cx="144" cy="34" rx="7" ry="8.5"/><ellipse cx="167" cy="31" rx="5.6" ry="7.4"/>
+<g fill="white" stroke="none"><circle cx="146" cy="31" r="3"/><circle cx="168" cy="28" r="2.5"/></g></g>
+<path d="M138 23L144 21M163 20L168 20" stroke="#eb984e" stroke-width="4"/>
+<path d="M149 50Q160 63 176 50" fill="none" stroke-width="2.6"/>
+<path fill="#341c19" d="M167 43Q168 38 184 39Q194 42 183 51Q174 56 167 43Z"/>
+<path d="M174 43L180 42" stroke="#f5c9a4" stroke-width="2"/>
+</g></g></svg></template>
   <div id="map"></div>
 
   <div class="hud-top">
     <div class="hud-row">
       <div class="brand-badge">
-        <span class="winston" role="img" aria-label="Winston the red dachshund"></span><span class="brand-copy">The List<span class="sync-pill" id="syncPill">LOCAL</span></span>
+        <button id="pet" class="winston" aria-label="Winston. Tap to pet, double tap for a treat, hold to roll over." title="Pet Winston · Double tap for a treat · Hold to roll"></button><span class="brand-copy">The List<span class="sync-pill" id="syncPill">LOCAL</span></span>
       </div>
       <div class="player-toggle">
         <button class="player-btn active" data-player="ELAN">ELAN</button>
@@ -580,6 +671,7 @@
 
   <div class="hud-bottom">
     <button class="fab" id="logBtn">📋 Log</button>
+    <button class="fab" id="pick">Winston picks</button>
     <button class="fab fab-primary" id="addBtn">+ Mission</button>
   </div>
 
@@ -678,6 +770,97 @@
     let supabase = null;
     const markers = new Map();
 
+
+    const pup = document.querySelector('#pupTemplate').innerHTML;
+    document.querySelectorAll('.winston').forEach(el=>el.innerHTML=pup);
+    const pet=document.getElementById('pet'), pick=document.getElementById('pick');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let actionTimer, lastTouch=Date.now(), lastTap=0, hold, held=false, lastDone=0, nextPeek=Date.now()+31000;
+    function act(name,ms=1000){
+      clearTimeout(actionTimer);
+      pet.dataset.act=name;
+      if(ms) actionTimer=setTimeout(()=>pet.dataset.act='',ms);
+    }
+    function scene(type,ms){
+      if(reduced.matches||document.hidden) return;
+      document.querySelector('.dog-act')?.remove();
+      const el=document.createElement('div');
+      el.className='dog-act '+type;
+      el.innerHTML=pup;
+      document.body.append(el);
+      setTimeout(()=>el.remove(),ms);
+    }
+    function tracks(){
+      if(reduced.matches||document.hidden) return;
+      document.querySelectorAll('.tracks').forEach(el=>el.remove());
+      for(let i=0;i<5;i++){
+        const el=document.createElement('span');
+        el.className='tracks';
+        el.setAttribute('aria-hidden','true');
+        el.textContent='🐾';
+        el.style.transform='translate('+(i*23-58)+'px,'+(38-i*22+(i%2)*10)+'px)';
+        el.style.animationDelay=i*90+'ms';
+        document.body.append(el);
+        setTimeout(()=>el.remove(),1150);
+      }
+    }
+    function wake(){
+      lastTouch=Date.now();
+      if(pet.dataset.act==='sleep') act('wag');
+    }
+    for(const event of ['pointerdown','keydown','wheel']) document.addEventListener(event,wake,{passive:true});
+    pet.oncontextmenu=e=>e.preventDefault();
+    pet.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0) return;
+      pet.setPointerCapture(e.pointerId);
+      held=false;
+      hold=setTimeout(()=>{held=true;lastTap=0;act('roll',950)},550);
+    };
+    pet.onpointercancel=()=>{clearTimeout(hold);held=false};
+    pet.onpointerup=e=>{
+      if(!e.isPrimary || e.button!==0) return;
+      clearTimeout(hold);
+      if(held) return;
+      const now=Date.now();
+      if(now-lastTap<360){act('treat',1050);lastTap=0}
+      else{act('wag',1300);lastTap=now}
+    };
+    pet.onclick=e=>{if(e.detail===0 && !held && Date.now()-lastTap>400) act('wag')};
+    act('wag',2300);
+    document.addEventListener('visibilitychange',()=>{
+      clearTimeout(hold);
+      if(!document.hidden){wake();act('wag',1800)}
+    });
+    setInterval(()=>{
+      if(document.hidden||document.querySelector('.sheet.open')||pet.dataset.act) return;
+      const now=Date.now();
+      if(now-lastTouch>60000){act('sleep',0);return}
+      if(reduced.matches) return;
+      if(now>nextPeek&&!moving){
+        scene('peek',2450);
+        nextPeek=now+65000;
+      }else if(Math.random()<.27) act('tilt',1650);
+      else act('blink',350);
+    },4800);
+    pick.onclick=()=>{
+      if(moving) return alert('Finish moving the pin first.');
+      stopSearch();
+      const options=missions.filter(m=>inVegas(m)&&m.status!=='completed'&&(activeFilter==='all'||m.category===activeFilter));
+      if(!options.length){act('tilt',1700);return alert('Winston needs an unfinished spot. Try All or add a mission.')}
+      const choice=options[Math.floor(Math.random()*options.length)];
+      pick.disabled=true;
+      pick.textContent='Digging…';
+      scene('dig',1250);
+      setTimeout(()=>{
+        pick.disabled=false;
+        pick.textContent='Winston picks';
+        if(moving||document.querySelector('.sheet.open')||!missions.some(m=>m.id===choice.id&&m.status!=='completed')) return;
+        tracks();
+        map.flyTo([choice.lat,choice.lng],16,{duration:.6});
+        openDetailSheet(choice.id);
+      },reduced.matches?0:1250);
+    };
+
     // Map Setup
     // Approximate valley extent, including Summerlin, Henderson and North Las Vegas.
     const valley = L.latLngBounds([35.89,-115.43],[36.39,-114.895]);
@@ -759,7 +942,7 @@
       const list = document.getElementById('logList');
       const localPins=missions.filter(inVegas);
       if (!localPins.length) {
-        list.innerHTML = `<div class="empty-list"><span class="winston" role="img" aria-label="Winston the red dachshund"></span><strong>Where to, Winston?</strong><small>Tap + Mission to add your first spot.</small></div>`;
+        list.innerHTML = `<div class="empty-list"><span class="winston" role="img" aria-label="Winston the red dachshund">${pup}</span><strong>Where to, Winston?</strong><small>Tap + Mission to add your first spot.</small></div>`;
         return;
       }
 
@@ -781,6 +964,7 @@
         el.addEventListener('click', () => {
           const id = el.dataset.id;
           const m = missions.find(x => x.id === id);
+          if(m) tracks();
           if (m) map.flyTo([m.lat, m.lng], 15, { duration: 0.6 });
           openDetailSheet(id);
         });
@@ -817,6 +1001,8 @@
     }
 
     function flashPassed() {
+      if(Date.now()-lastDone<60000) scene('zoom',2350);
+      lastDone=Date.now();
       const banner = document.getElementById('passedBanner');
       banner.classList.add('show');
       setTimeout(() => banner.classList.remove('show'), 1850);
@@ -882,6 +1068,7 @@
       return 'star';
     }
     function stopSearch(){
+      if(pet.dataset.act==="sniff") act("",0);
       clearTimeout(timer);
       request?.abort();
       results.classList.remove('open');
@@ -924,6 +1111,7 @@
       stopSearch();
       input.blur();
       input.value='';
+      tracks();
       map.flyTo([p.lat,p.lng],16,{duration:.55});
       if(moving) return reposition(p);
       form(p,p);
@@ -965,6 +1153,7 @@
       const link=/^https?:\/\//i.test(q);
       const ctl=request=new AbortController();
       const stale=()=>ctl.signal.aborted;
+      act('sniff',12000);
       const timeout=setTimeout(()=>{
         if(stale()) return;
         ctl.abort();
@@ -1018,7 +1207,7 @@
         if(stale()) return;
         results.replaceChildren();
         row(link?'Couldn’t read this link':'Search unavailable',link?'Try a local business name or a full Maps link.':'Check your connection and tap Go to retry.');
-      }finally{clearTimeout(timeout);}
+      }finally{clearTimeout(timeout);if(!stale() && pet.dataset.act==='sniff') act('sniff',430);}
     }
     input.oninput=()=>{
       stopSearch();
@@ -1106,6 +1295,7 @@
         if(!useCloud) saveLocal();
         renderMarkers();
         window.closeSheets();
+        if(!id) scene('run',2250);
       } catch(err){alert('Save error: '+err.message);}
       finally{$('saveMissionBtn').disabled=false;}
     });
