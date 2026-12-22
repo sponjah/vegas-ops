@@ -493,7 +493,15 @@
     }
 
     .leaflet-control-zoom { display: none; }
-  </style>
+   .search-wrap {z-index:10} #searchInput{font-size:16px}
+    #locateBtn{font-size:21px;background:transparent;color:var(--neon-cyan);padding:4px 7px}
+    .search-item{background:transparent;width:100%;text-align:left;border:0;border-bottom:1px solid #ffffff19;font:inherit}
+    .search-item:active{background:#ffffff12}
+    #moveHint{position:fixed;bottom:calc(116px + env(safe-area-inset-bottom));z-index:1250;left:50%;transform:translateX(-50%);white-space:nowrap}
+    #moveHint[hidden]{display:none}
+    #moveBtn,#editBtn{margin-bottom:8px}
+    #enablePushBtn{z-index:1100!important}
+    </style>
 </head>
 <body>
   <div id="map"></div>
@@ -512,8 +520,8 @@
 
     <div class="search-wrap">
       <div class="search-bar">
-        <input id="searchInput" type="text" placeholder="Search place, address, or paste link/coords..." autocomplete="off" />
-        <button class="search-btn" id="searchBtn">GO</button>
+        <input id="searchInput" type="text" placeholder="Place, city or Maps link" autocomplete="off" />
+        <button class="search-btn" id="locateBtn" aria-label="My location">◎</button><button class="search-btn" id="searchBtn">GO</button>
       </div>
       <div class="search-results" id="searchResults"></div>
     </div>
@@ -536,9 +544,9 @@
   <div class="sheet-backdrop" id="backdrop"></div>
 
   <!-- Add Mission Sheet -->
-  <div class="sheet" id="addSheet">
+  <button id="moveHint" class="fab" hidden>Tap map or search to move · Cancel</button><div class="sheet" id="addSheet">
     <div class="sheet-header">
-      <div class="sheet-title">New Mission</div>
+      <div class="sheet-title" id="formTitle">New Mission</div>
       <button class="close-btn" onclick="window.closeSheets()">✕</button>
     </div>
     <div class="field">
@@ -559,7 +567,7 @@
       <label>Notes</label>
       <textarea id="newNotes" placeholder="Order details, hours, or address..."></textarea>
     </div>
-    <button class="btn btn-primary" id="saveMissionBtn">Deploy Mission</button>
+    <button class="btn btn-nav" id="moveBtn">Move pin</button><button class="btn btn-primary" id="saveMissionBtn">Deploy Mission</button>
   </div>
 
   <!-- Detail Sheet -->
@@ -578,7 +586,7 @@
       <a class="btn btn-nav" id="navGoogleBtn" href="#" target="_blank" rel="noopener">🗺 Google Maps</a>
       <a class="btn btn-nav" id="navAppleBtn" href="#" target="_blank" rel="noopener">🍎 Apple Maps</a>
     </div>
-    <button class="btn btn-success" id="toggleCompleteBtn">Mark Mission Passed</button>
+    <button class="btn btn-primary" id="editBtn">Edit Mission</button><button class="btn btn-success" id="toggleCompleteBtn">Mark Mission Passed</button>
     <button class="btn btn-danger" id="deleteMissionBtn">Delete Mission</button>
   </div>
 
@@ -685,6 +693,11 @@
       renderLog();
     }
 
+    function escaped(value){
+      const span=document.createElement('span');
+      span.textContent=value;
+      return span.innerHTML.replaceAll('"','&quot;');
+    }
     function renderLog() {
       const list = document.getElementById('logList');
       if (!missions.length) {
@@ -696,10 +709,10 @@
       list.innerHTML = sorted.map(m => {
         const done = m.status === 'completed';
         return `
-          <div class="log-item" data-id="${m.id}">
+          <div class="log-item" data-id="${escaped(m.id)}">
             <div>
-              <div class="log-item-title">${CAT_ICONS[m.category] || '📍'} ${m.title}</div>
-              <div class="log-item-sub">${done ? 'PASSED' : 'ACTIVE'} • Added by ${getAuthor(m)}</div>
+              <div class="log-item-title">${CAT_ICONS[m.category] || '📍'} ${escaped(m.title)}</div>
+              <div class="log-item-sub">${done ? 'PASSED' : 'ACTIVE'} • Added by ${escaped(getAuthor(m))}</div>
             </div>
             <span style="color:var(--text-dim);font-size:12px;">${done ? '✓' : '→'}</span>
           </div>
@@ -717,6 +730,9 @@
     }
 
     window.closeSheets = function() {
+      stopSearch();
+      moving=false;
+      $('moveHint').hidden=true;
       document.getElementById('backdrop').classList.remove('open');
       document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
     };
@@ -796,125 +812,185 @@
       }
     }
 
-    // Search + Coordinate/Link Parsing
-    async function runSearch() {
-      const q = document.getElementById('searchInput').value.trim();
-      const resultsEl = document.getElementById('searchResults');
-      if (!q) { resultsEl.classList.remove('open'); return; }
-
-      // 1. Check raw coordinates or full Apple/Google Maps link with coordinates
-      const coordMatch = q.match(/(-?\d{1,3}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/) ||
-                         q.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/) ||
-                         q.match(/[?&](?:q|ll|coordinate)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);
-
-      if (coordMatch) {
-        const lat = parseFloat(coordMatch[1]);
-        const lng = parseFloat(coordMatch[2]);
-        const nameMatch = q.match(/[?&]q=([^&]+)/);
-        map.flyTo([lat, lng], 16, { duration: 0.7 });
-        resultsEl.classList.remove('open');
-        pendingCoords = { lat, lng };
-        document.getElementById('newTitle').value = nameMatch
-          ? decodeURIComponent(nameMatch[1].replace(/\+/g, ' '))
-          : '';
-        document.getElementById('newNotes').value = `${lat}, ${lng}`;
-        window.closeSheets();
-        document.getElementById('backdrop').classList.add('open');
-        document.getElementById('addSheet').classList.add('open');
-        return;
-      }
-
-      // 2. Handle URL with address= parameter (or warn on short link)
-      let searchText = q;
-      if (q.startsWith('http')) {
-        const addrMatch = q.match(/[?&]address=([^&]+)/);
-        if (addrMatch) {
-          searchText = decodeURIComponent(addrMatch[1].replace(/\+/g, ' '));
-        } else {
-          resultsEl.innerHTML = `<div class="search-item"><strong>Short link detected</strong><span>Copy the street address or long-press the pin to copy coordinates instead.</span></div>`;
-          resultsEl.classList.add('open');
-          return;
-        }
-      }
-
-      resultsEl.innerHTML = `<div class="search-item"><span>Searching Vegas area...</span></div>`;
-      resultsEl.classList.add('open');
-
-     try {
-        // 1. Clean out unit/suite/apt info and extra punctuation
-        const cleanQuery = searchText
-          .replace(/\b(ste|suite|apt|unit|fl|floor|#)\s*[a-z0-9-]+/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        const finalQuery = /las vegas|henderson|north las vegas|\bnv\b/i.test(cleanQuery)
-          ? cleanQuery
-          : `${cleanQuery} Las Vegas NV`;
-
-        // 2. Try Photon first (much more forgiving for addresses & POIs)
-        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(finalQuery)}&lat=36.15&lon=-115.17&limit=6`;
-        const pRes = await fetch(photonUrl);
-        const pJson = await pRes.json();
-
-        let data = (pJson.features || []).map(f => {
-          const p = f.properties || {};
-          const [lng, lat] = f.geometry.coordinates;
-          const title = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || cleanQuery;
-          const sub = [p.street && p.name ? `${p.housenumber || ''} ${p.street}`.trim() : '', p.city, p.state, p.postcode].filter(Boolean).join(', ');
-          return { name: title, display_name: `${title}${sub ? ', ' + sub : ''}`, lat, lon: lng };
-        });
-
-        // 3. Fallback to Nominatim if Photon returns nothing
-        if (!data.length) {
-          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=6&viewbox=-115.45,36.40,-114.85,35.90&q=${encodeURIComponent(finalQuery)}`;
-          const nRes = await fetch(nomUrl);
-          data = await nRes.json();
-        }
-
-        let html = data.map((place, idx) => {
-          const title = place.name || place.display_name.split(',')[0];
-          const sub = place.display_name.split(',').slice(1, 3).join(',');
-          return `<div class="search-item" data-idx="${idx}"><strong>${title}</strong><span>${sub}</span></div>`;
-        }).join('');
-
-        html += `<div class="search-item" id="gmapsFallback"><strong>🔎 Search "${cleanQuery}" in Google Maps</strong><span>Tap to open full results & copy the address/coords</span></div>`;
-        resultsEl.innerHTML = html;
-
-        resultsEl.querySelectorAll('.search-item[data-idx]').forEach(el => {
-          el.addEventListener('click', () => {
-            const p = data[el.dataset.idx];
-            const lat = parseFloat(p.lat), lng = parseFloat(p.lon);
-            map.flyTo([lat, lng], 15, { duration: 0.7 });
-            resultsEl.classList.remove('open');
-
-            pendingCoords = { lat, lng };
-            document.getElementById('newTitle').value = p.name || p.display_name.split(',')[0];
-            document.getElementById('newNotes').value = p.display_name;
-            window.closeSheets();
-            document.getElementById('backdrop').classList.add('open');
-            document.getElementById('addSheet').classList.add('open');
-          });
-        });
-
-        document.getElementById('gmapsFallback').addEventListener('click', () => {
-          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanQuery)}`, '_blank');
-        });
-      } catch (err) {
-        resultsEl.innerHTML = `<div class="search-item"><span>Search unavailable right now.</span></div>`;
-      }
+    const $ = id => document.getElementById(id);
+    const input = $('searchInput'), results = $('searchResults');
+    let editing = null, moving = false, dot, timer, request;
+    const normalize = s => String(s).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    function category(type='') {
+      if (/^(restaurant|fast_food|bakery|ice_cream|food_court|deli|confectionery)$/.test(type)) return 'food';
+      if (/^(bar|cafe|pub|biergarten|brewery|nightclub|coffee|wine)$/.test(type)) return 'drinks';
+      if (/^(supermarket|convenience|greengrocer|grocery|marketplace)$/.test(type)) return 'grocery';
+      if (/^(pharmacy|hospital|clinic|fuel|bank|doctors|chemist|dentist)$/.test(type)) return 'essentials';
+      return 'star';
     }
-
-    // Event Listeners
-    document.getElementById('searchBtn').addEventListener('click', runSearch);
-    document.getElementById('searchInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter') runSearch();
-    });
-
+    function stopSearch(){
+      clearTimeout(timer);
+      request?.abort();
+      results.classList.remove('open');
+    }
+    function row(title,sub,action){
+      const item=document.createElement(action?'button':'div');
+      item.className='search-item';
+      const label=document.createElement('strong'), detail=document.createElement('span');
+      label.textContent=title;
+      detail.textContent=sub;
+      item.append(label,detail);
+      if(action) item.onclick=action;
+      results.append(item);
+      results.classList.add('open');
+    }
+    function form(point, data={}, id=null){
+      stopSearch();
+      input.blur();
+      window.closeSheets();
+      editing=id;
+      pendingCoords={lat:point.lat,lng:point.lng};
+      $('formTitle').textContent=id?'Edit Mission':'New Mission';
+      $('saveMissionBtn').textContent=id?'Save Changes':'Deploy Mission';
+      $('newTitle').value=data.title||'';
+      $('newNotes').value=data.notes||'';
+      $('newCat').value=data.category||'star';
+      $('backdrop').classList.add('open');
+      $('addSheet').classList.add('open');
+    }
+    function reposition(point){
+      pendingCoords={lat:point.lat,lng:point.lng};
+      moving=false;
+      $('moveHint').hidden=true;
+      $('backdrop').classList.add('open');
+      $('addSheet').classList.add('open');
+    }
+    function choose(p){
+      stopSearch();
+      input.blur();
+      input.value='';
+      map.flyTo([p.lat,p.lng],16,{duration:.55});
+      if(moving) return reposition(p);
+      form(p,p);
+    }
+    function duplicate(p){
+      return missions.find(m=>m.id!==editing && normalize(p.title) && normalize(m.title)===normalize(p.title)
+        && map.distance([m.lat,m.lng],[p.lat,p.lng])<100);
+    }
+    function pair(s){
+      const match=String(s||'').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if(match && Math.abs(+match[1])<=90 && Math.abs(+match[2])<=180)
+        return {lat:+match[1],lng:+match[2]};
+    }
+    async function parseLink(raw){
+      let u=new URL(raw);
+      if(['maps.app.goo.gl','goo.gl'].includes(u.hostname)||(u.hostname==='maps.apple.com'&&u.pathname.startsWith('/p/'))){
+        const {data,error}=await supabase.functions.invoke('resolve-map-link',{body:{url:u.href}});
+        if(error || !data?.url) throw Error();
+        u=new URL(data.url);
+      }
+      if(!/^(?:(?:www\.|maps\.)?google\.com|maps\.apple\.com)$/.test(u.hostname)) throw Error();
+      const params=u.searchParams;
+      const path=decodeURIComponent(u.pathname.replace(/\+/g,' '));
+      const pin=path.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+      const q=params.get('daddr')||params.get('destination')||params.get('query')||params.get('q')||'';
+      const name=params.get('name')||path.match(/\/place\/([^/]+)/)?.[1]||(!pair(q)?q:'');
+      const address=params.get('address')||'';
+      const coords=pair(params.get('coordinate'))||pair(q)||(pin&&pair(pin[1]+','+pin[2]))||pair(params.get('ll'));
+      if(coords) return {...coords,title:name,notes:address};
+      if(name||address) return [name,address].filter(Boolean).join(' ');
+      const center=pair(path.match(/@(-?[\d.]+,-?[\d.]+)/)?.[1]);
+      if(center) return {...center,title:'Map center • check pin'};
+      throw Error();
+    }
+    async function runSearch(manual=false){
+      stopSearch();
+      let q=input.value.trim();
+      if(!q) return;
+      const link=/^https?:\/\//i.test(q);
+      const ctl=request=new AbortController();
+      const stale=()=>ctl.signal.aborted;
+      const timeout=setTimeout(()=>{
+        if(stale()) return;
+        ctl.abort();
+        results.replaceChildren();
+        row('Search timed out','Tap Go to retry.');
+      },12000);
+      results.replaceChildren();
+      row('Searching…','');
+      try{
+        let parsed=link?await parseLink(q):pair(q);
+        if(stale()) return;
+        if(parsed && typeof parsed==='object'){
+          results.replaceChildren();
+          if(manual && !parsed.title?.startsWith('Map center')) return choose(parsed);
+          return row(parsed.title||'Use this pin',parsed.notes||[parsed.lat,parsed.lng].join(', '),()=>choose(parsed));
+        }
+        if(parsed) q=parsed;
+        const center=map.getCenter();
+        const params=new URLSearchParams({q,lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
+        const res=await fetch('https://photon.komoot.io/api/?'+params,{signal:ctl.signal});
+        if(!res.ok) throw Error();
+        const json=await res.json();
+        if(stale()) return;
+        const places=[];
+        for(const f of json.features||[]){
+          const p=f.properties||{}, [lng,lat]=f.geometry.coordinates;
+          const street=[p.housenumber,p.street].filter(Boolean).join(' ');
+          const title=p.name||street||q;
+          const notes=[p.name&&street,p.city||p.district,p.state,p.postcode,p.country].filter(Boolean).join(', ');
+          const dist=map.distance(center,[lat,lng]);
+          if(!places.some(x=>x.title===title && map.distance([x.lat,x.lng],[lat,lng])<35))
+            places.push({title,notes,lat,lng,dist,category:category(p.osm_value)});
+        }
+        results.replaceChildren();
+        places.sort((a,b)=>Number(normalize(b.title)===normalize(q))-Number(normalize(a.title)===normalize(q))||a.dist-b.dist);
+        for(const p of places.slice(0,8)){
+          const d=p.dist/1609.344;
+          row(CAT_ICONS[p.category]+' '+p.title,(duplicate(p)?'Saved · ':'')+d.toFixed(d<10?1:0)+' mi from map center · '+p.notes,()=>choose(p));
+        }
+        if(!places.length) row('No matches','Try adding the city or moving the map.');
+        row('Search Google Maps ↗','Paste a shared place link here to add it.',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener'));
+      }catch{
+        if(stale()) return;
+        results.replaceChildren();
+        row(link?'Couldn’t read this link':'Search unavailable',link?'Try the business name and city or a full Maps link.':'Check your connection and tap Go to retry.');
+      }finally{clearTimeout(timeout);}
+    }
+    input.oninput=()=>{
+      stopSearch();
+      if(input.value.trim().length>=3) timer=setTimeout(()=>runSearch(),450);
+    };
+    input.onkeydown=e=>{
+      if(e.key==='Enter') runSearch(true);
+      if(e.key==='Escape') stopSearch();
+    };
+    $('searchBtn').onclick=()=>runSearch(true);
+    $('locateBtn').onclick=()=>{
+      stopSearch();
+      if(!navigator.geolocation) return alert('Location unavailable. Move the map to search another area.');
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        const pos=[coords.latitude,coords.longitude];
+        dot?.remove();
+        dot=L.circleMarker(pos,{radius:8,color:'#fff',fillColor:'#168aff',fillOpacity:1,interactive:false}).addTo(map);
+        map.setView(pos,15);
+        if(input.value.trim()) runSearch();
+      },()=>alert('Location unavailable. Allow location access or move the map manually.'),{timeout:10000});
+    };
+    $('editBtn').onclick=()=>{
+      const m=missions.find(x=>x.id===selectedMissionId);
+      if(m) form(m,m,m.id);
+    };
+    $('moveBtn').onclick=()=>{
+      window.closeSheets();
+      moving=true;
+      $('moveHint').hidden=false;
+      map.setView(pendingCoords,16);
+    };
+    $('moveHint').onclick=()=>reposition(pendingCoords);
+    try {if(localStorage.getItem('listPlayer')==='CAIT') activePlayer='CAIT';} catch {}
+    document.querySelectorAll('.player-btn').forEach(b=>b.classList.toggle('active',b.dataset.player===activePlayer));
     document.getElementById('backdrop').addEventListener('click', window.closeSheets);
 
     document.querySelectorAll('.player-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         activePlayer = btn.dataset.player;
+        try {localStorage.setItem('listPlayer',activePlayer);} catch {}
         document.querySelectorAll('.player-btn').forEach(b => b.classList.toggle('active', b === btn));
       });
     });
@@ -927,25 +1003,12 @@
       });
     });
 
-    map.on('click', e => {
-      pendingCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newNotes').value = '';
-      window.closeSheets();
-      document.getElementById('backdrop').classList.add('open');
-      document.getElementById('addSheet').classList.add('open');
+    map.on('click',e=>{
+      if(results.classList.contains('open')) return stopSearch();
+      if(moving) return reposition(e.latlng);
+      form(e.latlng);
     });
-
-    document.getElementById('addBtn').addEventListener('click', () => {
-      const center = map.getCenter();
-      pendingCoords = { lat: center.lat, lng: center.lng };
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newNotes').value = '';
-      window.closeSheets();
-      document.getElementById('backdrop').classList.add('open');
-      document.getElementById('addSheet').classList.add('open');
-    });
-
+    $('addBtn').onclick=()=>moving?reposition(map.getCenter()):form(map.getCenter());
     document.getElementById('logBtn').addEventListener('click', () => {
       window.closeSheets();
       renderLog();
@@ -956,32 +1019,26 @@
     document.getElementById('saveMissionBtn').addEventListener('click', async () => {
       const title = document.getElementById('newTitle').value.trim();
       if (!title || !pendingCoords) return;
-
-      const mission = {
-        id: 'm' + Date.now(),
-        title,
-        category: document.getElementById('newCat').value,
-        notes: document.getElementById('newNotes').value.trim(),
-        lat: pendingCoords.lat,
-        lng: pendingCoords.lng,
-        status: 'active',
-        added_by: activePlayer,
-        created_at: Math.floor(Date.now() / 1000)
-      };
-
-      window.closeSheets();
- if (useCloud && supabase) {
-     const { error } = await supabase.from('missions').insert(mission);
-     if (error) {
-       console.error('Insert error:', error);
-       alert('Save error: ' + error.message);
-     }
-   } else {
-     missions.unshift(mission);
-     saveLocal();
-     renderMarkers();
-   }
- });
+      const changes={title,category:$('newCat').value,notes:$('newNotes').value.trim(),...pendingCoords};
+      const existing=duplicate(changes);
+      if(existing && !confirm(existing.title+' is already saved nearby. Save another pin?')) return;
+      const id=editing;
+      const mission={...changes,id:id||'m'+Date.now(),status:'active',added_by:activePlayer,created_at:Math.floor(Date.now()/1000)};
+      $('saveMissionBtn').disabled=true;
+      try{
+        if(useCloud && supabase){
+          const table=supabase.from('missions');
+          const {error}=id?await table.update(changes).eq('id',id).select('id').single():await table.insert(mission);
+          if(error) throw error;
+        }
+        if(id) missions=missions.map(m=>m.id===id?{...m,...changes}:m);
+        else if(!missions.some(m=>m.id===mission.id)) missions.unshift(mission);
+        if(!useCloud) saveLocal();
+        renderMarkers();
+        window.closeSheets();
+      } catch(err){alert('Save error: '+err.message);}
+      finally{$('saveMissionBtn').disabled=false;}
+    });
     document.getElementById('toggleCompleteBtn').addEventListener('click', async () => {
       const m = missions.find(x => x.id === selectedMissionId);
       if (!m) return;
