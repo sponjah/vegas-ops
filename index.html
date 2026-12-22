@@ -772,6 +772,13 @@
 #panel .stars button{font-size:26px;padding:3px;flex:1}
 .journal article{margin-top:12px;border-top:1px solid var(--edge);white-space:pre-wrap}
 .journal img{display:block;width:100%;border-radius:12px}
+
+.palPin{background:#118060;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #0005;pointer-events:none}
+.palPin span{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);background:#105946;color:white;border:1px solid white;padding:4px 8px;border-radius:12px;font:700 12px system-ui;white-space:nowrap}
+#profileBtn.hasRequest{outline:3px solid #f28b35}
+.friendRow{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px}
+.friendRow strong{display:block}
+#panel .friendRow button{margin:4px 4px 0 0;min-height:44px}
 </style>
 </head>
 <body>
@@ -1551,7 +1558,115 @@
       locate.title=label;
       locate.setAttribute('aria-label',label);
     }
+let pals=[],liveToken='',liveDevice=null,friendSeq=0,friendTimer,autoSeq=0,suspended=false;
+const friendPins=new Map();
+function clearPin(name){
+ const p=friendPins.get(name);
+ if(p){clearTimeout(p.timer);p.marker.remove();friendPins.delete(name)}
+}
+function forgetPins(){
+ for(const name of friendPins.keys())clearPin(name);
+ pals=[];
+}
+function hideLive(){
+ const device_id=liveDevice;liveDevice=null;
+ if(!device_id||!liveToken)return;
+ fetch(SUPABASE_URL+'/rest/v1/rpc/list_friends',{method:'POST',keepalive:true,
+ headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+liveToken,'Content-Type':'application/json'},
+ body:JSON.stringify({op:'hide',device_id})}).catch(()=>{});
+}
+function scheduleFriends(delay){
+ clearTimeout(friendTimer);
+ if(!document.hidden&&!suspended&&useCloud)friendTimer=setTimeout(()=>refreshFriends().catch(()=>scheduleFriends(6000)),delay);
+}
+async function refreshFriends(op='pulse',target=null){
+ if(document.hidden||suspended||!useCloud)return;
+ const ticket=++friendSeq,started=Date.now(),args={op,target};
+ clearTimeout(friendTimer);
+ if(op==='pulse'&&dot&&following&&watchId!==null&&pals.some(f=>f.sharing)){
+   liveDevice ||= crypto.randomUUID();
+   const pos=dot.getLatLng();
+   Object.assign(args,{device_id:liveDevice,x:pos.lat,y:pos.lng});
+ }
+ let rows;
+ try{rows=await rpc('list_friends',args)}
+ catch(e){if(ticket===friendSeq)scheduleFriends(6000);throw e}
+ if(ticket!==friendSeq||document.hidden||suspended)return;
+ pals=rows;
+ if(!rows.some(f=>f.sharing))hideLive();
+ const seen=new Set();
+ for(const f of rows){
+  const ttl=Math.min(15000,f.ttl||0)-(Date.now()-started);
+  if(f.lat==null||ttl<=0||(!trip&&!valley.contains([f.lat,f.lng])))continue;
+  seen.add(f.name);
+  let pin=friendPins.get(f.name);
+  if(!pin){
+   const label=el('span',f.name);
+   const marker=L.marker([f.lat,f.lng],{title:f.name,interactive:false,icon:L.divIcon({className:'palPin',html:label,iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+   pin={marker};friendPins.set(f.name,pin);
+  }else pin.marker.setLatLng([f.lat,f.lng]);
+  clearTimeout(pin.timer);pin.timer=setTimeout(()=>clearPin(f.name),ttl);
+ }
+ for(const name of friendPins.keys())if(!seen.has(name))clearPin(name);
+ $('profileBtn').classList.toggle('hasRequest',rows.some(f=>f.status==='incoming'));
+ scheduleFriends(rows.some(f=>f.status==='friends')?5000:30000);
+}
+function pauseFriends(){
+ suspended=true;friendSeq++;autoSeq++;clearTimeout(friendTimer);hideLive();forgetPins();
+}
+async function autoLocation(){
+ const ticket=++autoSeq;
+ if(!useCloud||document.hidden||suspended||watchId!==null||pref('geoAuto','on')==='off'||pref('manualGPS','no')==='yes')return;
+ let state;
+ try{state=(await navigator.permissions.query({name:'geolocation'})).state}catch{}
+ if(ticket!==autoSeq||document.hidden||suspended||watchId!==null)return;
+ if(state==='granted')follow(true);
+ else locationHint(state==='denied'?'Location is blocked. Check iPhone Settings.':'Tap ◎ to enable location.');
+}
+function resumeFriends(){
+ suspended=false;
+ if(!useCloud||document.hidden)return;
+ scheduleFriends(0);autoLocation();
+}
+async function friends(op='list',target=null){
+ await refreshFriends(op,target);
+ if(document.hidden||suspended)return;
+ startPanel('Friends');
+ body.append(el('p','Your name is '+activePlayer+'. Friends never get access to missions through this list.'));
+ const name=field(body,'Player name','text');
+ name.maxLength=20;
+ const send=btn('Send request',()=>friends('request',name.value.trim()),'current');
+ body.append(send,el('p','Sharing is off by default. Each switch shares your precise location with that friend whenever this account has the map open and GPS on. Pins can linger for 15 seconds after the last update.'));
+ if(!dot)body.append(btn('Turn on my location',()=>{panel.close();manualLocation(true)}));
+ body.append(btn('Refresh',()=>friends()));
+ for(const f of pals){
+  const box=el('article',null,'friendRow'),n=f.name;
+  box.append(el('strong',n));
+  const doIt=(label,op)=>box.append(btn(label,()=>friends(op,n)));
+  if(f.status==='friends'){
+   const pin=friendPins.get(n);
+   box.append(el('p',pin?'Live on map':f.lat!=null?'Outside the Vegas map':'No live location'));
+   if(pin)box.append(btn('Find on map',()=>{
+    const p=friendPins.get(n);if(!p)return friends();
+    panel.close();window.closeSheets();map.setView(p.marker.getLatLng(),16);
+   }));
+   box.append(btn(f.sharing?'Stop sharing with '+n:'Share my location',async()=>{
+    if(!f.sharing&&!confirm('Share your precise location with '+n+' whenever The List is visible and location is on? This stays enabled until you stop sharing.'))return;
+    await friends(f.sharing?'stop':'share',n);
+    scheduleFriends(0);
+   },f.sharing?'current':''));
+   box.append(btn('Remove friend',()=>{if(confirm('Remove '+n+' and stop sharing both ways?'))return friends('remove',n)}));
+  }else if(f.status==='incoming'){doIt('Accept','accept');doIt('Decline','remove')}
+  else doIt('Cancel request','remove');
+  body.append(box);
+ }
+}
+function manualLocation(on){
+ autoSeq++;remember('geoAuto',on?'on':'off');follow(on,true);
+}
+
     function stopWatching(){
+      hideLive();
       watchEpoch++;
       if(watchId!==null)navigator.geolocation.clearWatch(watchId);
       watchId=null;dot?.remove();dot=null;centerNext=false;
@@ -1567,7 +1682,7 @@
       const epoch=watchEpoch;
       const failed=err=>{
         if(epoch!==watchEpoch||document.hidden)return;
-        if(err.code===3){
+        if(err.code===3){hideLive();
           locationHint('Still looking for your location. Tap ◎ to retry.');
           if(dot){dot.remove();dot=null}
           locationState(true,'Retry location');
@@ -1584,6 +1699,7 @@
             follow(false);locationHint('Outside the Las Vegas Valley. My List stays in Vegas.');return;
           }
           locationHint('');
+          if(!dot)scheduleFriends(0);
           if(!dot)dot=L.marker(pos,{icon:hereIcon,pane:'myLocation',interactive:false,keyboard:false}).addTo(map);
           else dot.setLatLng(pos);
           if(centerNext&&!moving&&!document.querySelector('.sheet.open,dialog[open],.search-results.open')){
@@ -1597,18 +1713,16 @@
     map.on('dragstart zoomstart',()=>{centerNext=false});
     locate.onclick=()=>{
       stopSearch();
-      if(!dot){follow(true,true);if(following)locationHint('Finding your location…');return}
+      if(!dot){manualLocation(true);if(following)locationHint('Finding your location…');return}
       const pos=dot.getLatLng();
       if(map.getZoom()<15||map.latLngToContainerPoint(pos).distanceTo(map.getSize().divideBy(2))>30){
         map.setView(pos,Math.max(15,map.getZoom()),{animate:false});
-      }else{follow(false);locationHint('Location off. Tap ◎ to show it again.')}
+      }else{manualLocation(false);locationHint('Location off. Tap ◎ to show it again.')}
     };
-    function resumeLocation(){
-      if(useCloud&&following&&watchId===null&&!document.hidden)follow(true);
-    }
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWatching();else resumeLocation()});
-    window.addEventListener('pagehide',stopWatching);
-    window.addEventListener('pageshow',resumeLocation);
+    function pauseMap(){pauseFriends();stopWatching();following=false;locationState(false,'Show my location')}
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseMap();else resumeFriends()});
+    window.addEventListener('pagehide',pauseMap);
+    window.addEventListener('pageshow',resumeFriends);
     $('editBtn').onclick=()=>{
       const m=missions.find(x=>x.id===selectedMissionId);
       if(m) form(m,m,m.id);
@@ -1822,7 +1936,7 @@ async function loadScope(id,reset=false){
   const change=reset||scope()!==(next?.id||null)||(trip?.edit&&!next?.edit);
   trip=next;
   if(change){
-    if(panel.querySelector('.journal'))panel.close();clearStory();revision++;window.closeSheets();input.value='';stopWatching();cancelPickup?.();delivery?.();endScene?.();
+    if(panel.querySelector('.journal'))panel.close();clearStory();revision++;window.closeSheets();input.value='';stopWatching();forgetPins();friendSeq++;scheduleFriends(0);cancelPickup?.();delivery?.();endScene?.();
     missions=[];editing=null;selectedMissionId=null;activeFilter='all';
     document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.cat==='all'));
     renderMarkers();map.stop();map.setMaxBounds(trip?L.latLngBounds([]):valley);
@@ -1840,6 +1954,7 @@ async function loadScope(id,reset=false){
   if(ticket!==seq)return;
   if(error)throw Error('Could not load this list.');
   missions=data||[];renderMarkers();setSyncStatus(true,'LIVE SYNC');
+  if(change&&useCloud)autoLocation();
   if(change&&trip&&missions.length)map.fitBounds(missions.map(m=>[m.lat,m.lng]),{maxZoom:15,padding:[40,70],animate:false});
 }
 const panel=$('panel'),body=$('panelBody');
@@ -2197,7 +2312,10 @@ function profile(){
   theme.value=mode;theme.onchange=()=>{mode=theme.value;remember('theme',mode);applyTheme()};
   setting('Appearance',theme);
   setting('Winston’s bark',btn(muted?'Unmute':'Mute',()=>{sound.click();profile()}));
-  setting('My location',btn(following?'Turn off':'Show on map',()=>{panel.close();follow(!following,true)}));
+  setting('Friends & live location',btn('Friends',()=>friends()));
+  setting('My location',btn(following?'Turn off':'Show on map',()=>{panel.close();manualLocation(!following)}));
+  const manual=pref('manualGPS','no')==='yes';
+  setting('Location on launch',btn(manual?'Tap ◎ only':'If permitted',()=>{remember('manualGPS',manual?'no':'yes');profile()}));
   setting('Push notifications',btn('Enable or refresh',()=>{panel.close();$('enablePushBtn').click()}));
   setting('Groups & alerts',btn('Manage',async()=>{await refreshSpaces();await loadScope(scope());showSpaces()}));
   setting('Deleted missions',btn('Recover',trash));
@@ -2255,7 +2373,8 @@ async function syncLists(){
   try{await refreshSpaces();await loadScope(scope());countNotes()}catch{setSyncStatus(false,'RETRY')}
 }
 async function openList(){
-  currentUser=(await supabase.auth.getSession()).data.session.user.id;
+  const {data:{session}}=await supabase.auth.getSession();
+  currentUser=session.user.id;liveToken=session.access_token;
   activePlayer=await rpc('list_profile');
   if(!activePlayer)throw Error('Unable to verify this account.');
   await refreshSpaces();await loadScope(null,true);
@@ -2263,12 +2382,12 @@ async function openList(){
   $('logout').textContent=activePlayer+' · Sign out';
   supabase.channel('missions-realtime').on('postgres_changes',{event:'*',schema:'public',table:'missions'},syncLists).subscribe();
   setInterval(syncLists,45000);document.addEventListener('visibilitychange',syncLists);
-  await setupPreferences();$('credentials').reset();login.close();follow(true);window.refreshAlertsButton();morning();countNotes();
+  await setupPreferences();$('credentials').reset();login.close();resumeFriends();window.refreshAlertsButton();morning();countNotes();
 }
 
 $('logout').onclick=async()=>{
       if(!confirm('Sign out on this device and turn off its alerts?'))return;
-      follow(false);
+      pauseFriends();follow(false);
       $('logout').disabled=true;
       try {
         const sub=await (await navigator.serviceWorker?.getRegistration('./'))?.pushManager?.getSubscription();
@@ -2286,6 +2405,8 @@ $('logout').onclick=async()=>{
       supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
       window.supabase=supabase;
       supabase.auth.onAuthStateChange((event,session)=>{
+        if(event==='SIGNED_OUT'||(useCloud&&session&&session.user.id!==currentUser))pauseFriends();
+        liveToken=session?.access_token||'';
         if(useCloud&&(event==='SIGNED_OUT'||(session&&session.user.id!==currentUser))) location.reload();
       });
       try{
