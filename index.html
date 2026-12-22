@@ -981,11 +981,6 @@
      saveLocal();
      renderMarkers();
    }
-
-   const who = mission.owner || mission.added_by || 'Someone';
-   const msg = encodeURIComponent(`${who} added ${mission.title}`);
-   const url = `https://ntfy.sh/thelist-vegas-8492-elan-cait?title=New+Spot+on+The+List&tags=round_pushpin&message=${msg}`;
-   fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {});
  });
     document.getElementById('toggleCompleteBtn').addEventListener('click', async () => {
       const m = missions.find(x => x.id === selectedMissionId);
@@ -1027,7 +1022,7 @@
   position: fixed; bottom: 80px; left: 16px; z-index: 99999;
   padding: 12px 16px; border-radius: 999px; border: 2px solid #fff;
   background: #e11d48; color: #fff; font-weight: 700; font-size: 14px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.4); cursor: pointer; display: block;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4); cursor: pointer; display: none;
 ">🔔 Enable Alerts</button>
 
 <script>
@@ -1040,7 +1035,26 @@
     return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
   }
 
-  document.getElementById("enablePushBtn").addEventListener("click", async () => {
+  const alertsButton = document.getElementById("enablePushBtn");
+  const key = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+  function usesCurrentKey(sub) {
+    const current = new Uint8Array(sub?.options?.applicationServerKey || []);
+    return current.length === key.length && key.every((b,i) => current[i] === b);
+  }
+
+  async function refreshAlertsButton() {
+    if (!navigator.serviceWorker || !window.PushManager || !window.Notification) return;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("./");
+      const sub = await reg?.pushManager.getSubscription();
+      if (Notification.permission === "granted" && usesCurrentKey(sub) &&
+          !localStorage.getItem("theListPushSavePending")) return;
+    } catch {}
+    alertsButton.style.display = "block";
+  }
+  refreshAlertsButton();
+
+  alertsButton.addEventListener("click", async () => {
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
         alert("Open The List from your iPhone Home Screen icon (not inside Safari) to enable notifications.");
@@ -1057,14 +1071,11 @@
       await navigator.serviceWorker.ready;
 
       let sub = await reg.pushManager.getSubscription();
-      const key = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-      if (sub) {
-        const current = new Uint8Array(sub.options?.applicationServerKey || []);
-        if (current.length !== key.length || !key.every((b,i) => current[i] === b)) {
-          await sub.unsubscribe();
-          sub = null;
-        }
+      if (sub && !usesCurrentKey(sub)) {
+        await sub.unsubscribe();
+        sub = null;
       }
+      try { localStorage.setItem("theListPushSavePending", "1"); } catch {}
       if (!sub) sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: key,
@@ -1085,7 +1096,8 @@
         return;
       }
 
-      document.getElementById("enablePushBtn").style.display = "none";
+      try { localStorage.removeItem("theListPushSavePending"); } catch {}
+      alertsButton.style.display = "none";
       alert("Notifications enabled!");
     } catch (err) {
       alert("Push setup error: " + err.message);
