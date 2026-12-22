@@ -668,7 +668,76 @@
     @media(prefers-reduced-motion:reduce){.hereDot::after{animation:none}}
     #geoHint{position:fixed;z-index:1200;bottom:calc(118px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90vw,370px);box-sizing:border-box;border-radius:16px;padding:12px 16px;background:#172451;color:white;text-align:center;font:600 14px/1.4 system-ui;pointer-events:none}
     #geoHint:empty{display:none}
-  </style>
+  
+    :root{--paper:#fff9ef;--ink:#172451;--muted:#705448;--edge:#decab5;--wash:#f6e9d9;--mint:#b4f1d7;--accent:#172451;--onaccent:#fff9ef;--lift:0 6px 24px #351c1326}
+    html[data-theme=dark]{color-scheme:dark;--paper:#192336;--ink:#fff4e4;--muted:#cfbfad;--edge:#435066;--wash:#27344a;--mint:#9be7c3;--accent:#9be7c3;--onaccent:#102a27;--panel-bg:#192336;--text-main:var(--ink);--text-dim:var(--muted);--bg-dark:#101825;--lift:0 6px 26px #0006}
+    [hidden]{display:none!important}
+    button{touch-action:manipulation}
+    #profileBtn,.photoFace{display:grid;place-items:center;background:var(--mint);color:#143929;font:900 18px system-ui;border-radius:50%;border:3px solid var(--paper);width:46px;height:46px;box-shadow:var(--lift);cursor:pointer;padding:0;overflow:hidden}
+    #profileBtn img,.photoFace img{width:100%;height:100%;object-fit:cover}
+    #profileBtn img{width:40px;height:40px}
+    .photoFace{width:86px;height:86px;margin:3px auto 8px;font-size:32px}
+    .photoFace img{width:80px;height:80px}
+    #dock{pointer-events:auto;flex-direction:column;align-items:center;gap:0;max-width:485px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--paper);border:1px solid var(--edge);border-radius:23px;padding:0 6px 7px;box-shadow:var(--lift)}
+    #fold{display:grid;place-items:center;height:25px;width:78px;background:none;border:0;cursor:pointer;color:var(--ink);font-weight:800}
+    #fold::before,.handle:before{content:"";display:block;height:5px;width:42px;background:var(--muted);opacity:.5;border-radius:9px}
+    #dock.folded{width:100px;padding:0}
+    #dock.folded #fold{height:39px}
+    #dock.folded #fold:before{display:none}
+    #dockActions{display:flex;width:100%;gap:3px}
+    #dockActions .fab{color:var(--ink);flex:1;display:flex;flex-direction:column;border:0;letter-spacing:0;text-transform:none;font:700 12px system-ui;background:transparent;box-shadow:none;padding:6px 1px;border-radius:15px;gap:4px;min-width:0;backdrop-filter:none}
+    #dockActions #addBtn{background:var(--accent);color:var(--onaccent)}
+    #dockActions .fab:active{background:var(--wash)}
+    #dockActions svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    #inboxBtn{position:relative}
+    #badge{position:absolute;left:55%;top:-1px;background:#b53724;color:white;border-radius:12px;padding:2px 5px;font-size:10px;border:2px solid var(--paper)}
+    .hud-bottom #pick{font-size:12px}
+    #enablePushBtn{bottom:calc(120px + env(safe-area-inset-bottom))!important}
+    #undoBox{position:fixed;bottom:calc(125px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#152344;color:#fff9ef;z-index:2700;padding:9px 12px 9px 18px;border-radius:18px;display:flex;align-items:center;gap:18px;box-shadow:var(--lift);white-space:nowrap;font-size:14px}
+    #undoBox button{background:var(--mint);color:#183633;border:none;border-radius:10px;font-weight:800;padding:11px}
+    .clusterPin{border:3px solid var(--paper);border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--onaccent);box-shadow:0 0 0 6px #159e813d,0 3px 9px #1c25375c;font:800 15px system-ui}
+    #detailSheet{max-width:560px;margin:auto;padding-top:0;overscroll-behavior:contain}
+    .handle{display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:1;border:none;background:var(--paper);width:100%;height:30px;touch-action:none;cursor:pointer}
+    #detailSheet.preview{max-height:36dvh;overflow:hidden}
+    #detailSheet.preview .mission-notes{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px}
+    #detailSheet.preview .nav-actions,#detailSheet.preview .btn{display:none}
+    #detailSheet.preview .sheet-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #expand{background:var(--wash);color:var(--ink);width:100%;border:0;padding:12px;border-radius:12px;font-weight:bold}
+    #detailSheet:not(.preview) #expand{display:none}
+    #panel .profileHead{text-align:center;margin-bottom:16px}
+    #panel .setting{padding:13px 0;border-top:1px solid var(--edge);display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:600;font-size:14px}
+    #panel .setting select{border:1px solid var(--edge);padding:9px;border-radius:12px;color:var(--ink);background:var(--wash);font-size:16px}
+    #panel button.unread{border-left:5px solid #229b79;background:var(--wash)}
+    #panel button.choice{white-space:normal}
+    #panel .choice small{display:block;font-weight:500;margin-top:5px}
+    [data-theme=dark] .leaflet-tile-pane{filter:invert(98%) hue-rotate(180deg) saturate(.55) brightness(.87)}
+    [data-theme=dark] #map,[data-theme=dark] #login::backdrop{background:#101825}
+    [data-theme=dark] :is(#panel,#login,.sheet,.search-results,.search-bar,.brand-badge,.chip,.spaceBar button,#barkToggle,#panel button,#panel input,#login input,.field input,.field textarea,.field select,.datePair input,.fab){background:var(--paper);color:var(--ink);border-color:var(--edge)}
+    [data-theme=dark] :is(#panel summary,.close-btn,.mission-notes,.tag:not(.done),.log-item,.search-item:active,.field input,.field select,.field textarea,#login input,#panel input){background:var(--wash);color:var(--ink)}
+    [data-theme=dark] :is(#panel p,#login p,.planLabel,.empty-list small,#locateBtn,.sync-pill,#pet:after){color:var(--muted)}
+    [data-theme=dark] :is(.chip.active,.btn-primary,.search-btn:not(#locateBtn),#adminBtn,#panel button.current,#secret,.sync-pill.live,.btn-success,.btn-nav){background:var(--mint);color:#123729}
+    [data-theme=dark] #panel #secret p{color:#123729}
+    [data-theme=dark] .btn-danger{background:#482431;color:#ffbcae}
+    [data-theme=dark] #locateBtn[aria-pressed=true]{color:white}
+    [data-theme=dark] .person{border-color:var(--edge)}
+    @media(max-height:660px){#detailSheet.preview{max-height:62dvh}}
+
+    #fold,#detailSheet .sheet-header,#detailSheet.preview .mission-notes{touch-action:none}
+    #detailSheet.preview .sheet-header{margin-bottom:7px}
+    #detailSheet.preview .mission-meta{margin-bottom:6px}
+    #detailSheet.preview{max-height:min(320px,64dvh)}
+    #detailSheet,.sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+    #dockActions #pick{background:var(--wash);color:var(--ink)}
+    #panel .photoFace{cursor:default}
+    #panel .profileHead button{margin:2px}
+    #dockActions .fab:focus-visible,#profileBtn:focus-visible,#fold:focus-visible{outline:3px solid #147bea}
+    [data-theme=dark] .sync-pill.live{padding:2px 5px}
+    [data-theme=dark] #panel button.unread{border-left:5px solid #9be7c3;background:var(--wash)}
+    [data-theme=dark] .search-item:active{background:var(--wash)}
+    [data-theme=dark] #panel button.current small{color:#123729}
+    [data-theme=dark] .field label{color:var(--muted)}
+    .hud-bottom.folded{pointer-events:auto}
+</style>
 </head>
 <body>
 <template id="pupTemplate"><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
@@ -708,7 +777,7 @@
       <div class="brand-badge">
         <button id="pet" class="winston" aria-label="Winston. Tap to pet, double tap for a treat, hold to roll over." title="Pet Winston · Double tap for a treat · Hold to roll"></button><span class="brand-copy">The List<span class="sync-pill" id="syncPill">LOCAL</span></span>
       </div>
-      <div class="player-toggle"><button id="logout">Sign out</button></div>
+      <button id="profileBtn" aria-label="Profile and settings"></button><button hidden id="logout">Sign out</button>
     </div>
 
     <div class="spaceBar"><button id="spaceBtn">My List · Trips</button><button hidden id="adminBtn">Admin</button></div>
@@ -731,12 +800,7 @@
     </div>
   </div>
 
-  <div class="hud-bottom">
-    <button class="fab" id="logBtn">📋 Log</button>
-    <button class="fab" id="pick">Winston picks</button>
-    <button class="fab fab-primary" id="addBtn">+ Mission</button>
-  </div>
-
+<nav id="dock" aria-label="Map navigation" class="hud-bottom"><button id="fold" aria-expanded="true" aria-label="Collapse navigation"></button><div id="dockActions"><button id="logBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5z M9 9h6M9 13h6M9 17h3"/></svg><span>My list</span></button><button id="pick" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 9h.1M12 12h.1M16 15h.1"/></svg><span>Winston</span></button><button id="addBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span>Mission</span></button><button id="inboxBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0"/></svg><span>Alerts</span><span id="badge" hidden></span></button></div></nav><div id="undoBox" hidden role="status">Mission deleted<button id="undoBtn">Undo</button></div>
   <div class="sheet-backdrop" id="backdrop"></div>
 
   <!-- Add Mission Sheet -->
@@ -768,7 +832,7 @@
   </div>
 
   <!-- Detail Sheet -->
-  <div class="sheet" id="detailSheet">
+  <div class="sheet" id="detailSheet"><button id="handle" class="handle" aria-label="Expand or collapse mission" aria-expanded="false"></button>
     <div class="sheet-header">
       <div class="sheet-title" id="detTitle">Mission</div>
       <button class="close-btn" onclick="window.closeSheets()">✕</button>
@@ -779,7 +843,7 @@
       <span class="tag" id="detBy">BY ELAN</span>
     </div>
     <div class="planLabel" id="when"></div><div class="mission-notes" id="detNotes"></div>
-    <div class="nav-actions">
+    <button id="expand">Swipe up or tap for details ↑</button><div class="nav-actions">
       <a class="btn btn-nav" id="navGoogleBtn" href="#" target="_blank" rel="noopener">🗺 Google Maps</a>
       <a class="btn btn-nav" id="navAppleBtn" href="#" target="_blank" rel="noopener">🍎 Apple Maps</a>
     </div>
@@ -996,11 +1060,11 @@
       if(!options.length){act('tilt',1700);return alert('Winston needs an unfinished spot. Try All or add a mission.')}
       const choice=options[Math.floor(Math.random()*options.length)];
       pick.disabled=true;
-      pick.textContent='Digging…';
+      pick.querySelector('span').textContent='Digging…';
       scene('dig',1250);
       setTimeout(()=>{
         pick.disabled=false;
-        pick.textContent='Winston picks';
+        pick.querySelector('span').textContent='Winston';
         if(moving||document.querySelector('.sheet.open')||!missions.some(m=>m.id===choice.id&&m.status!=='completed')) return;
         tracks();
         map.flyTo([choice.lat,choice.lng],16,{duration:.6});
@@ -1045,8 +1109,9 @@
       markers.forEach(marker => map.removeLayer(marker));
       markers.clear();
 
-      missions.filter(inVegas).forEach(m => {
-        if (activeFilter !== 'all' && m.category !== activeFilter) return;
+      groupPins(missions.filter(m=>inVegas(m)&&(activeFilter==='all'||m.category===activeFilter))).forEach(({rows})=>{
+        if(rows.length>1)return cluster(rows);
+        const m=rows[0];
 
         const author = getAuthor(m);
         const isDone = m.status === 'completed';
@@ -1060,7 +1125,7 @@
         });
 
         const marker = L.marker([m.lat, m.lng], { icon }).addTo(map);
-        marker.on('click', () => openDetailSheet(m.id));
+        marker.on('click', () => openDetailSheet(m.id,true));
         markers.set(m.id, marker);
       });
 
@@ -1114,7 +1179,7 @@
       document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
     };
 
-    function openDetailSheet(id) {
+    function openDetailSheet(id,preview=false) {
       const m = missions.find(x => x.id === id);
       if (!m) return;
       selectedMissionId = id;
@@ -1134,7 +1199,7 @@
 
       window.closeSheets();
       document.getElementById('backdrop').classList.add('open');
-      document.getElementById('detailSheet').classList.add('open');
+      document.getElementById('detailSheet').classList.add('open');expandCard(!preview);
     }
 
     let endScene;
@@ -1647,8 +1712,7 @@
       const button=$('deleteMissionBtn');
       button.disabled=true;
       try{
-        const {error}=await supabase.from('missions').delete().eq('id',m.id).select('id').single();
-        if(error)throw error;
+        await ui('delete',{id:m.id});offerUndo(m.id);
       }catch{
         alert('Could not confirm deletion. Check the list and try again.');
         return;
@@ -1730,7 +1794,7 @@ async function loadScope(id,reset=false){
   $('spaceBtn').textContent=trip?'▾  '+trip.name+' · '+trip.people.length+' members':'▾  My List · Private  /  Trips';
   $('adminBtn').hidden=!spaces.admin;
   $('addBtn').hidden=!writable();
-  $('logBtn').textContent=trip?'Itinerary':'📋 Log';
+  $('logBtn').querySelector('span').textContent=trip?'Itinerary':'My list';
   $('logSheet').querySelector('.sheet-title').textContent=trip?trip.name+' · Itinerary':'My List';
   input.placeholder=trip?'Worldwide · place and city':'Search Vegas businesses & places';
   let query=supabase.from('missions').select('*').order('created_at',{ascending:false});
@@ -1833,8 +1897,175 @@ function showSpaces(){
 }
 $('spaceBtn').onclick=()=>action(async()=>{await refreshSpaces();await loadScope(scope());showSpaces()});
 $('adminBtn').onclick=()=>action(()=>admin());
+const ui=(op,args={})=>rpc('list_ui',{op,args});
+const systemTheme=matchMedia('(prefers-color-scheme: dark)');
+let mode='system',me={},undoTimer;applyTheme();
+function pref(k,fallback){try{return localStorage.getItem('list:'+activePlayer+':'+k)||fallback}catch{return fallback}}
+function remember(k,val){try{localStorage.setItem('list:'+activePlayer+':'+k,val)}catch{}}
+function applyTheme(){
+  const dark=mode==='dark'||(mode==='system'&&systemTheme.matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content=dark?'#192336':'#fff9ef';
+}
+systemTheme.addEventListener?.('change',applyTheme);
+function fold(on){
+  $('dock').classList.toggle('folded',on);$('dockActions').hidden=on;
+  $('fold').textContent=on?'⌃  Menu':'';
+  $('fold').setAttribute('aria-expanded',String(!on));
+  $('fold').setAttribute('aria-label',on?'Show navigation':'Collapse navigation');
+}
+$('fold').onclick=()=>fold(!$('dockActions').hidden);
+function swipe(node,up,down){
+  let from=null;
+  node.addEventListener('touchstart',e=>{from=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+  node.addEventListener('touchcancel',()=>from=null);
+  node.addEventListener('touchend',e=>{
+    if(from===null)return;
+    const dy=e.changedTouches[0].clientY-from;
+    from=null;
+    if(Math.abs(dy)>34){if(e.cancelable)e.preventDefault();if(dy<0)up();else down()}
+  },{passive:false});
+}
+swipe($('fold'),()=>fold(false),()=>fold(true));
+function expandCard(open){
+  $('detailSheet').classList.toggle('preview',!open);
+  $('detailSheet').scrollTop=0;
+  $('handle').setAttribute('aria-expanded',String(open));
+}
+$('handle').onclick=()=>expandCard($('detailSheet').classList.contains('preview'));
+$('expand').onclick=()=>expandCard(true);
+swipe($('handle'),()=>expandCard(true),()=>$('detailSheet').classList.contains('preview')?window.closeSheets():expandCard(false));
+swipe($('detailSheet').querySelector('.sheet-header'),()=>expandCard(true),()=>expandCard(false));
+swipe($('detNotes'),()=>expandCard(true),()=>{if($('detailSheet').classList.contains('preview'))window.closeSheets()});
+function groupPins(list){
+  const groups=[],zoom=map.getZoom(),radius=zoom<16?48:30;
+  for(const m of list){
+    const p=map.project([m.lat,m.lng],zoom);
+    const g=groups.find(v=>p.distanceTo(v.point)<radius);
+    if(g)g.rows.push(m);else groups.push({point:p,rows:[m]});
+  }
+  return groups;
+}
+function cluster(rows){
+  const pts=rows.map(m=>[m.lat,m.lng]);
+  const bounds=L.latLngBounds(pts);
+  const icon=L.divIcon({className:'clusterPin',iconSize:[40,40],iconAnchor:[20,20],html:String(rows.length)});
+  const marker=L.marker(bounds.getCenter(),{icon,title:rows.length+' missions'}).addTo(map);
+  marker.on('click',()=>{
+    if(map.getZoom()<map.getMaxZoom()&&!bounds.getNorthEast().equals(bounds.getSouthWest())){
+      map.fitBounds(bounds,{padding:[60,90],maxZoom:Math.min(map.getMaxZoom(),map.getZoom()+4)});
+      return;
+    }
+    startPanel('Missions here');
+    for(const m of rows)body.append(btn(m.title,()=>{panel.close();openDetailSheet(m.id)},'choice'));
+  });
+  markers.set(rows[0].id,marker);
+}
+map.on('zoomend',()=>{if(useCloud)renderMarkers()});
+function portrait(node){
+  node.replaceChildren();
+  if(me.photo){
+    const img=el('img');img.alt='';img.src=me.photo;node.append(img);
+  }else node.textContent=activePlayer[0];
+}
+function badge(n){
+  $('badge').hidden=!n;$('badge').textContent=n>99?'99+':n;
+  $('inboxBtn').setAttribute('aria-label','Notifications, '+n+' unread');
+}
+async function countNotes(){try{badge(await ui('count'))}catch{}}
+async function setupPreferences(){
+  mode=pref('theme','system');applyTheme();
+  try{me=await ui('me')}catch{me={}}
+  portrait($('profileBtn'));countNotes();
+}
+async function setPhoto(file){
+  let photo=null;
+  if(file){
+    if(!file.type.startsWith('image/')||file.size>20000000)throw Error('Select a photo smaller than 20 MB.');
+    const img=new Image(),url=URL.createObjectURL(file);
+    try{
+      img.src=url;await img.decode();
+      const canvas=el('canvas');canvas.width=canvas.height=224;
+      const size=Math.min(img.naturalWidth,img.naturalHeight);
+      canvas.getContext('2d').drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,224,224);
+      photo=canvas.toDataURL('image/jpeg',.82);
+    }finally{URL.revokeObjectURL(url)}
+  }
+  await ui('photo',{photo});me.photo=photo;portrait($('profileBtn'));profile();
+}
+function setting(label,control){
+  const row=el('div',null,'setting');row.append(el('span',label),control);body.append(row)
+}
+function profile(){
+  startPanel('Profile & settings');
+  const top=el('div',null,'profileHead'),face=el('div',null,'photoFace');
+  portrait(face);
+  const file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
+  file.onchange=()=>{if(file.files[0])action(()=>setPhoto(file.files[0]))};
+  const upload=el('button',me.photo?'Change photo':'Add photo');upload.onclick=()=>file.click();
+  top.append(face,el('strong',activePlayer),el('p',me.email||''),file,upload);
+  if(me.photo)top.append(btn('Remove',()=>setPhoto(null)));
+  body.append(top);
+  const theme=el('select');theme.setAttribute('aria-label','Appearance');
+  for(const v of ['system','light','dark'])theme.add(new Option(v[0].toUpperCase()+v.slice(1),v));
+  theme.value=mode;theme.onchange=()=>{mode=theme.value;remember('theme',mode);applyTheme()};
+  setting('Appearance',theme);
+  setting('Winston’s bark',btn(muted?'Unmute':'Mute',()=>{sound.click();profile()}));
+  setting('My location',btn(following?'Turn off':'Show on map',()=>{panel.close();follow(!following,true)}));
+  setting('Push notifications',btn('Enable or refresh',()=>{panel.close();$('enablePushBtn').click()}));
+  setting('Groups & alerts',btn('Manage',async()=>{await refreshSpaces();await loadScope(scope());showSpaces()}));
+  setting('Deleted missions',btn('Recover',trash));
+  setting('Account',btn('Sign out',()=>$('logout').click()));
+}
+$('profileBtn').onclick=profile;
+async function inbox(){
+  const items=await ui('inbox');
+  startPanel('Notifications');
+  body.append(el('p','Group activity · Last 30 days. Muted trips still appear here.'));
+  if(!items.length)body.append(el('strong','You’re all caught up.'));
+  else body.append(btn('Mark all read',async()=>{badge(await ui('read'));await inbox()}));
+  for(const item of items){
+    const b=btn(item.actor+' '+item.kind+' '+item.title,async()=>{
+      badge(await ui('read',{id:item.id}));
+      await refreshSpaces();
+      if(!spaces.trips.some(t=>t.id===item.trip))return inbox();
+      panel.close();await loadScope(item.trip,true);
+      const m=missions.find(x=>x.id===item.mission);
+      if(m){map.setView([m.lat,m.lng],16);openDetailSheet(m.id)}
+      else alert('This mission is no longer available.');
+    },item.seen?'choice':'choice unread');
+    b.append(el('small',item.label+' · '+new Date(item.happened).toLocaleString()));
+    body.append(b);
+  }
+  countNotes();
+}
+$('inboxBtn').onclick=()=>action(inbox);
+async function restore(id){
+  await ui('undo',{id});cancelPickup?.();$('undoBox').hidden=true;await syncLists();
+}
+async function trash(){
+  const items=await ui('trash');
+  startPanel('Deleted missions');
+  body.append(el('p','You can restore your deletions for 24 hours to their original list.'));
+  if(!items.length)body.append(el('strong','Nothing to restore.'));
+  for(const item of items){
+    const row=el('div',null,'person');
+    row.append(el('strong',item.title),el('p',(item.group||'My List')+' · Until '+new Date(item.until).toLocaleString()),
+      btn('Restore',async()=>{await restore(item.id);await trash()}));
+    body.append(row);
+  }
+}
+function offerUndo(id){
+  clearTimeout(undoTimer);
+  $('undoBox').hidden=false;
+  $('undoBtn').onclick=()=>action(()=>restore(id));
+  undoTimer=setTimeout(()=>$('undoBox').hidden=true,10000);
+}
+
+
 async function syncLists(){
   if(!useCloud||document.hidden)return;
+  countNotes();
   try{await refreshSpaces();await loadScope(scope())}catch{setSyncStatus(false,'RETRY')}
 }
 async function openList(){
@@ -1846,7 +2077,7 @@ async function openList(){
   $('logout').textContent=activePlayer+' · Sign out';
   supabase.channel('missions-realtime').on('postgres_changes',{event:'*',schema:'public',table:'missions'},syncLists).subscribe();
   setInterval(syncLists,45000);document.addEventListener('visibilitychange',syncLists);
-  $('credentials').reset();login.close();follow(true);window.refreshAlertsButton();
+  await setupPreferences();$('credentials').reset();login.close();follow(true);window.refreshAlertsButton();
 }
 
 $('logout').onclick=async()=>{
@@ -1958,4 +2189,5 @@ $('logout').onclick=async()=>{
 </script>
 </body>
 </html>
+
 
