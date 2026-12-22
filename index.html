@@ -520,7 +520,7 @@
 
     <div class="search-wrap">
       <div class="search-bar">
-        <input id="searchInput" type="text" placeholder="Place, city or Maps link" autocomplete="off" />
+        <input id="searchInput" type="text" placeholder="Search Las Vegas Valley" autocomplete="off" />
         <button class="search-btn" id="locateBtn" aria-label="My location">◎</button><button class="search-btn" id="searchBtn">GO</button>
       </div>
       <div class="search-results" id="searchResults"></div>
@@ -637,7 +637,22 @@
     const markers = new Map();
 
     // Map Setup
-    const map = L.map('map', { zoomControl: false }).setView([36.135, -115.16], 12);
+    // Approximate valley extent, including Summerlin, Henderson and North Las Vegas.
+    const valley = L.latLngBounds([35.89,-115.43],[36.39,-114.895]);
+    const inVegas = point => valley.contains([point.lat,point.lng]);
+    const outsideMessage = 'Choose a place in the Las Vegas Valley.';
+    const map = L.map('map', {
+      zoomControl:false, maxBounds:valley, maxBoundsViscosity:1, minZoom:11
+    }).setView([36.135,-115.16],12);
+    function fitValleyLimit(){
+      const size=map.getSize();
+      const span=map.project(valley.getSouthEast(),0).subtract(map.project(valley.getNorthWest(),0));
+      const zoom=Math.ceil(Math.log2(Math.max(size.x/span.x,size.y/span.y)));
+      map.setMinZoom(Math.min(19,Math.max(11,zoom)));
+      map.panInsideBounds(valley,{animate:false});
+    }
+    map.on('resize',fitValleyLimit);
+    fitValleyLimit();
    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; OpenStreetMap'
@@ -671,7 +686,7 @@
       markers.forEach(marker => map.removeLayer(marker));
       markers.clear();
 
-      missions.forEach(m => {
+      missions.filter(inVegas).forEach(m => {
         if (activeFilter !== 'all' && m.category !== activeFilter) return;
 
         const author = getAuthor(m);
@@ -700,12 +715,13 @@
     }
     function renderLog() {
       const list = document.getElementById('logList');
-      if (!missions.length) {
+      const localPins=missions.filter(inVegas);
+      if (!localPins.length) {
         list.innerHTML = `<div style="color:var(--text-dim);font-size:13px;">No missions yet. Tap + Mission to drop one.</div>`;
         return;
       }
 
-      const sorted = [...missions].sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+      const sorted = localPins.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
       list.innerHTML = sorted.map(m => {
         const done = m.status === 'completed';
         return `
@@ -840,6 +856,7 @@
       results.classList.add('open');
     }
     function form(point, data={}, id=null){
+      if(!inVegas(point)) return alert(outsideMessage);
       stopSearch();
       input.blur();
       window.closeSheets();
@@ -854,6 +871,7 @@
       $('addSheet').classList.add('open');
     }
     function reposition(point){
+      if(!inVegas(point)) return alert(outsideMessage);
       pendingCoords={lat:point.lat,lng:point.lng};
       moving=false;
       $('moveHint').hidden=true;
@@ -918,12 +936,13 @@
         if(stale()) return;
         if(parsed && typeof parsed==='object'){
           results.replaceChildren();
+          if(!inVegas(parsed)) return row('Outside Las Vegas',outsideMessage);
           if(manual && !parsed.title?.startsWith('Map center')) return choose(parsed);
           return row(parsed.title||'Use this pin',parsed.notes||[parsed.lat,parsed.lng].join(', '),()=>choose(parsed));
         }
         if(parsed) q=parsed;
         const center=map.getCenter();
-        const params=new URLSearchParams({q,lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
+        const params=new URLSearchParams({q,bbox:valley.toBBoxString(),lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
         const res=await fetch('https://photon.komoot.io/api/?'+params,{signal:ctl.signal});
         if(!res.ok) throw Error();
         const json=await res.json();
@@ -931,6 +950,7 @@
         const places=[];
         for(const f of json.features||[]){
           const p=f.properties||{}, [lng,lat]=f.geometry.coordinates;
+          if(!inVegas({lat,lng})) continue;
           const street=[p.housenumber,p.street].filter(Boolean).join(' ');
           const title=p.name||street||q;
           const notes=[p.name&&street,p.city||p.district,p.state,p.postcode,p.country].filter(Boolean).join(', ');
@@ -950,12 +970,12 @@
           const d=p.dist/1609.344;
           row(CAT_ICONS[p.category]+' '+p.title,(duplicate(p)?'Saved · ':'')+d.toFixed(d<10?1:0)+' mi from map center · '+p.notes,()=>choose(p));
         }
-        if(!places.length) row('No matches','Try adding the city or moving the map.');
-        row('Search Google Maps ↗','Paste a shared place link here to add it.',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener'));
+        if(!places.length) row('No Las Vegas Valley matches','Try a different name or a local Maps link.');
+        row('Search Google Maps ↗','Paste a shared place link here to add it.',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' Las Vegas NV'),'_blank','noopener'));
       }catch{
         if(stale()) return;
         results.replaceChildren();
-        row(link?'Couldn’t read this link':'Search unavailable',link?'Try the business name and city or a full Maps link.':'Check your connection and tap Go to retry.');
+        row(link?'Couldn’t read this link':'Search unavailable',link?'Try a local business name or a full Maps link.':'Check your connection and tap Go to retry.');
       }finally{clearTimeout(timeout);}
     }
     input.oninput=()=>{
@@ -972,6 +992,7 @@
       if(!navigator.geolocation) return alert('Location unavailable. Move the map to search another area.');
       navigator.geolocation.getCurrentPosition(({coords})=>{
         const pos=[coords.latitude,coords.longitude];
+        if(!valley.contains(pos)) return alert('Your location is outside the Las Vegas Valley. The map will stay in Vegas.');
         dot?.remove();
         dot=L.circleMarker(pos,{radius:8,color:'#fff',fillColor:'#168aff',fillOpacity:1,interactive:false}).addTo(map);
         map.setView(pos,15);
@@ -1025,6 +1046,7 @@
     document.getElementById('saveMissionBtn').addEventListener('click', async () => {
       const title = document.getElementById('newTitle').value.trim();
       if (!title || !pendingCoords) return;
+      if(!inVegas(pendingCoords)) return alert(outsideMessage);
       const changes={title,category:$('newCat').value,notes:$('newNotes').value.trim(),...pendingCoords};
       const existing=duplicate(changes);
       if(existing && !confirm(existing.title+' is already saved nearby. Save another pin?')) return;
