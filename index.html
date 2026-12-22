@@ -740,15 +740,8 @@
 
     .w-story{position:fixed;z-index:1020;left:50%;bottom:calc(136px + env(safe-area-inset-bottom));width:min(164px,41vw);pointer-events:none;filter:drop-shadow(0 4px 4px #45221045);transform:translateX(-50%)}
     .w-story .caption{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);width:max-content;max-width:78vw;padding:8px 14px;border:1px solid var(--edge);background:var(--paper);border-radius:17px;color:var(--ink);font:750 14px/1.3 system-ui;text-align:center;overflow-wrap:anywhere}
-    .walkBuddy{position:absolute;width:58px;left:31px;bottom:4px;pointer-events:none;filter:drop-shadow(0 2px 1px #3820124a)}
-    .walkBuddy.west{left:auto;right:31px;transform:scaleX(-1)}
-    .walkBuddy .pup{pointer-events:none}
     @media(prefers-reduced-motion:no-preference){
-      .walking .front:not(.far),.walking .hind.far,.walking .front.far,.walking .hind:not(.far){animation:pup-step .28s ease-in-out infinite alternate}
-      .walking .front.far,.walking .hind:not(.far){animation-direction:alternate-reverse}
-      .walking .pup{animation:pup-bob .28s ease-in-out infinite alternate}
-      .walking .ear{animation:flop .3s infinite alternate}
-      .walking .plume,.w-story .plume{animation:wag .26s infinite alternate}
+      .w-story .plume{animation:wag .26s infinite alternate}
       .w-story.stretch .pup>g{transform-origin:46px 89px;animation:bow 2.7s ease-in-out}
       .stretch .front{animation:reach 2.7s ease-in-out}
       .stretch .head{animation:chin 2.7s ease-in-out}
@@ -770,8 +763,15 @@
       @keyframes swing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
       @keyframes announce{0%,19%,95%,100%{opacity:0}28%,77%{opacity:1}}
     }
-    @media(prefers-reduced-motion:reduce){.walkBuddy,.w-story{display:none}}
+    @media(prefers-reduced-motion:reduce){.w-story{display:none}}
 
+
+#panel .journal textarea{display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--edge);background:var(--wash);color:var(--ink);font:16px system-ui;border-radius:12px}
+#panel .journal button{margin:4px 3px 4px 0;min-height:44px}
+.journal .stars{display:flex}
+#panel .stars button{font-size:26px;padding:3px;flex:1}
+.journal article{margin-top:12px;border-top:1px solid var(--edge);white-space:pre-wrap}
+.journal img{display:block;width:100%;border-radius:12px}
 </style>
 </head>
 <body>
@@ -882,7 +882,7 @@
       <a class="btn btn-nav" id="navGoogleBtn" href="#" target="_blank" rel="noopener">🗺 Google Maps</a>
       <a class="btn btn-nav" id="navAppleBtn" href="#" target="_blank" rel="noopener">🍎 Apple Maps</a>
     </div>
-    <button class="btn btn-primary" id="editBtn">Edit Mission</button><button class="btn btn-success" id="toggleCompleteBtn">Mark Mission Passed</button>
+    <button class="btn btn-nav" id="journalBtn">♡ Favorite · Rate · Photos &amp; comments</button><button class="btn btn-primary" id="editBtn">Edit Mission</button><button class="btn btn-success" id="toggleCompleteBtn">Mark Mission Passed</button>
     <button class="btn btn-danger" id="deleteMissionBtn">Delete Mission</button>
   </div>
 
@@ -892,7 +892,7 @@
       <div class="sheet-title">Mission Dispatch Log</div>
       <button class="close-btn" onclick="window.closeSheets()">✕</button>
     </div>
-    <div id="logList"></div>
+    <button class="btn btn-nav" id="favoritesBtn">♥ Favorites</button><div id="logList"></div>
   </div>
 
   <dialog id="panel"><header><strong id="panelTitle">Lists &amp; trips</strong><button id="dismiss">Close</button></header><div id="secret" hidden></div><div id="panelBody"></div></dialog>
@@ -1540,7 +1540,7 @@
     const herePane=map.createPane('myLocation');
     herePane.style.zIndex='625';
     herePane.style.pointerEvents='none';
-    const hereIcon=L.divIcon({className:'hereDot',iconSize:[22,22],iconAnchor:[11,11],html:'<span></span><div class="walkBuddy" aria-hidden="true">'+pup+'</div>'});
+    const hereIcon=L.divIcon({className:'hereDot',iconSize:[22,22],iconAnchor:[11,11],html:'<span></span>'});
     function locationHint(message){
       clearTimeout(hintTimer);
       $('geoHint').textContent=message;
@@ -1552,7 +1552,7 @@
       locate.setAttribute('aria-label',label);
     }
     function stopWatching(){
-      watchEpoch++;walkOrigin=null;clearTimeout(walkTimer);
+      watchEpoch++;
       if(watchId!==null)navigator.geolocation.clearWatch(watchId);
       watchId=null;dot?.remove();dot=null;centerNext=false;
     }
@@ -1569,7 +1569,7 @@
         if(epoch!==watchEpoch||document.hidden)return;
         if(err.code===3){
           locationHint('Still looking for your location. Tap ◎ to retry.');
-          if(dot){dot.remove();dot=null;walkOrigin=null}
+          if(dot){dot.remove();dot=null}
           locationState(true,'Retry location');
           return;
         }
@@ -1586,7 +1586,6 @@
           locationHint('');
           if(!dot)dot=L.marker(pos,{icon:hereIcon,pane:'myLocation',interactive:false,keyboard:false}).addTo(map);
           else dot.setLatLng(pos);
-          walkAlong(pos,coords.accuracy);
           if(centerNext&&!moving&&!document.querySelector('.sheet.open,dialog[open],.search-results.open')){
             map.setView(pos,15,{animate:false});
           }
@@ -1823,7 +1822,7 @@ async function loadScope(id,reset=false){
   const change=reset||scope()!==(next?.id||null)||(trip?.edit&&!next?.edit);
   trip=next;
   if(change){
-    clearStory();revision++;window.closeSheets();input.value='';stopWatching();cancelPickup?.();delivery?.();endScene?.();
+    if(panel.querySelector('.journal'))panel.close();clearStory();revision++;window.closeSheets();input.value='';stopWatching();cancelPickup?.();delivery?.();endScene?.();
     missions=[];editing=null;selectedMissionId=null;activeFilter='all';
     document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.cat==='all'));
     renderMarkers();map.stop();map.setMaxBounds(trip?L.latLngBounds([]):valley);
@@ -2015,7 +2014,7 @@ function badge(n){
 
 const atlas='<g class="atlas" stroke="#65401f" stroke-width="2" stroke-linejoin="round"><path fill="#fff4cb" d="M110 68l32 7 34-10 35 7v44l-35-7-34 10-32-7Z"/><path fill="#ace4bd" stroke="none" d="M112 70l27 6-4 14-23 8zm35 46 26-8-4-14-17 6zm33-48 28 6v24l-16-13z"/><path d="M142 75v44m34-54v44" stroke="#c8a573"/><path fill="none" stroke="#1d7588" stroke-width="3" stroke-dasharray="4 4" d="M119 104q23-29 35-12t39-2"/><path fill="#cf4721" d="M194 95q-17-19 0-20 17 1 0 20"/><circle cx="194" cy="82" r="3" fill="white" stroke="none"/></g>';
 const letter='<g class="letter" stroke="#743917" stroke-width="2" stroke-linejoin="round"><rect x="128" y="56" width="69" height="44" rx="4" fill="#fff4d9"/><path fill="none" d="M130 98l32-23 33 23"/><path fill="#ffe6ad" d="M129 58l33 24 34-24Z"/><circle cx="162" cy="80" r="8" fill="#90ebc2"/><path d="M158 77l2 6 2-4 2 4 2-6" fill="none"/></g>';
-let story=null,storyTimer,walkTimer,walkOrigin,lastLost=0,previousZoom=map.getZoom();
+let story=null,storyTimer,lastLost=0,previousZoom=map.getZoom();
 function clearStory(){
   clearTimeout(storyTimer);story?.remove();story=null;
 }
@@ -2051,18 +2050,6 @@ function morning(){
   if(now.getHours()>=12||pref('lastStretch','')===key)return;
   if(playStory('stretch','Good morning!'))remember('lastStretch',key);
 }
-function walkAlong(pos,accuracy){
-  const dog=dot?.getElement()?.querySelector('.walkBuddy');
-  if(!dog||reduced.matches)return;
-  if(!walkOrigin){walkOrigin=pos;return}
-  const distance=map.distance(walkOrigin,pos);
-  if(distance<Math.max(3,Math.min(16,(accuracy||6)*.55)))return;
-  dog.classList.toggle('west',pos[1]<walkOrigin[1]);
-  walkOrigin=pos;
-  dog.classList.add('walking');
-  clearTimeout(walkTimer);
-  walkTimer=setTimeout(()=>dog.classList.remove('walking'),2200);
-}
 map.on('zoomend',()=>{
   const zoom=map.getZoom(),out=zoom<previousZoom;
   previousZoom=zoom;
@@ -2086,7 +2073,7 @@ async function checkMail(){
 function storyDemos(){
   const d=section('Winston · Preview animations');
   if(reduced.matches){d.append(el('p','Animations are paused by Reduce Motion.'));return}
-  for(const [kind,title,caption] of [['stretch','Stretch','Good morning!'],['walking','Walk','Out for a walk'],['lost','Lost','Which way?'],['mail','Delivery','A new group mission!']]){
+  for(const [kind,title,caption] of [['stretch','Stretch','Good morning!'],['lost','Lost','Which way?'],['mail','Delivery','A new group mission!']]){
     d.append(btn(title,()=>{panel.close();clearStory();playStory(kind,caption)}));
   }
 }
@@ -2125,6 +2112,76 @@ async function setPhoto(file){
 function setting(label,control){
   const row=el('div',null,'setting');row.append(el('span',label),control);body.append(row)
 }
+async function compressPinPhoto(file){
+ if(!file.type.startsWith('image/')||file.size>25000000)throw Error('Choose an image under 25 MB.');
+ const img=new Image(),url=URL.createObjectURL(file);
+ try{
+  img.src=url;await img.decode();
+  const c=el('canvas');
+  for(const size of [1280,960,720,480]){
+   const ratio=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+   c.width=Math.max(1,Math.round(img.naturalWidth*ratio));c.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   const data=c.toDataURL('image/jpeg',.78);
+   if(data.startsWith('data:image/jpeg')&&data.length<=180000)return data;
+  }
+  throw Error('Try a smaller photo.');
+ }finally{URL.revokeObjectURL(url)}
+}
+$('favoritesBtn').onclick=()=>action(async()=>{
+ const view=revision,ids=new Set(await rpc('list_journal',{op:'favorites'}));
+ if(view!==revision)return;
+ startPanel('♥ Favorites');
+ body.append(el('p',trip?trip.name:'My List'));
+ const rows=missions.filter(m=>ids.has(m.id));
+ if(!rows.length)body.append(el('p','Open a mission and tap Add to favorites to save it here.'));
+ for(const m of rows)body.append(btn(m.title,()=>{panel.close();openDetailSheet(m.id)},'choice'));
+});
+$('journalBtn').onclick=()=>action(async()=>{
+ const m=missions.find(x=>x.id===selectedMissionId);if(!m)return;
+ startPanel(m.title);
+ const root=el('div','Loading…','journal'),view=revision;
+ body.append(root);
+ const valid=()=>panel.open&&root.isConnected&&revision===view;
+ let draft='';
+ async function update(op='read',val=null){
+  if(!valid())return;
+  const {mine,entries}=await rpc('list_journal',{op,pin:m.id,val});
+  if(!valid())return;
+  if(op==='note')draft='';
+  root.replaceChildren();
+  root.append(el('p','Only you can see your favorites and ratings.'),btn(mine?.favorite?'♥ Remove from favorites':'♡ Add to favorites',()=>update('heart',String(!mine?.favorite)),'choice'+(mine?.favorite?' current':'')));
+  const stars=el('div',null,'stars'),rating=mine?.stars||0;
+  root.append(el('strong',rating?'My rating · '+rating+'/5':'My rating'),stars);
+  for(let i=1;i<=5;i++){
+   const b=btn(i<=rating?'★':'☆',()=>update('rate',String(i)));
+   b.setAttribute('aria-label',i+' out of 5');stars.append(b);
+  }
+  if(rating)root.append(btn('Clear rating',()=>update('rate','0')));
+  root.append(el('h3','Photos & comments'),el('p',trip?'Visible to everyone in '+trip.name:'Private to you'));
+  if(writable()){
+   const note=el('textarea'),file=el('input');
+   note.placeholder='Write a comment…';note.maxLength=1000;note.value=draft;note.oninput=()=>draft=note.value;
+   file.type='file';file.accept='image/*';file.style.display='none';
+   const add=btn('＋ Photo',()=>file.click());
+   file.onchange=()=>{const f=file.files[0];if(f)action(async()=>{
+    add.textContent='Uploading…';
+    try{await update('photo',await compressPinPhoto(f))}finally{file.value='';add.textContent='＋ Photo'}
+   })};
+   root.append(note,btn('Post comment',()=>{if(draft.trim())return update('note',draft.trim())},'current'),file,add,el('p','Up to 6 compressed photos per mission.'));
+  }
+  root.append(btn('Refresh',()=>update()));
+  for(const e of entries){
+   const row=el('article');row.append(el('p',e.author+' · '+new Date(e.posted).toLocaleString()));
+   if(e.photo){const img=el('img');img.alt='Photo from '+e.author;img.src=e.photo;row.append(img)}
+   else row.append(el('div',e.note));
+   if(e.mine)row.append(btn('Remove',()=>{if(confirm('Remove this '+(e.photo?'photo':'comment')+'?'))return update('remove',e.id)}));
+   root.append(row);
+  }
+ }
+ try{await update()}catch(e){root.textContent=e.message}
+});
+
 function profile(){
   startPanel('Profile & settings');
   const top=el('div',null,'profileHead'),face=el('div',null,'photoFace');
