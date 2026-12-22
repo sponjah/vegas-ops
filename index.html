@@ -1031,7 +1031,7 @@
 ">🔔 Enable Alerts</button>
 
 <script>
-  const VAPID_PUBLIC_KEY = "BChr9tHVP-0b-CIphi-7xwt9-enpHFQxqv82x8QarRnFRub_tjribbRWUgHpW3CskfpfENbqH7OLQ9wLZkx5QP8";
+  const VAPID_PUBLIC_KEY = "BKs4UwSG7MMCFoWE1MkV77gMiHGtVmYo-JKlB8HFqhN3KGxzdA5N0OUd4qrc8R3xZGd8trgwISqgvMVam89IHp0";
 
   function urlBase64ToUint8Array(base64String) {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -1056,9 +1056,18 @@
       const reg = await navigator.serviceWorker.register("./sw.js");
       await navigator.serviceWorker.ready;
 
-      const sub = await reg.pushManager.subscribe({
+      let sub = await reg.pushManager.getSubscription();
+      const key = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+      if (sub) {
+        const current = new Uint8Array(sub.options?.applicationServerKey || []);
+        if (current.length !== key.length || !key.every((b,i) => current[i] === b)) {
+          await sub.unsubscribe();
+          sub = null;
+        }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        applicationServerKey: key,
       });
 
       const subJson = sub.toJSON();
@@ -1076,7 +1085,8 @@
         return;
       }
 
-      alert("Notifications enabled! You'll get buzzed when a new spot is added.");
+      document.getElementById("enablePushBtn").style.display = "none";
+      alert("Notifications enabled!");
     } catch (err) {
       alert("Push setup error: " + err.message);
     }
