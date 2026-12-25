@@ -1953,6 +1953,7 @@ async function loadScope(id,reset=false){
   const {data,error}=await (trip?query.eq('trip_id',trip.id):query.is('trip_id',null));
   if(ticket!==seq)return;
   if(error)throw Error('Could not load this list.');
+  if(change)remember('lastScope',scope()||'');
   missions=data||[];renderMarkers();setSyncStatus(true,'LIVE SYNC');
   if(change&&useCloud)autoLocation();
   if(change&&trip&&missions.length)map.fitBounds(missions.map(m=>[m.lat,m.lng]),{maxZoom:15,padding:[40,70],animate:false});
@@ -2377,7 +2378,7 @@ async function openList(){
   currentUser=session.user.id;liveToken=session.access_token;
   activePlayer=await rpc('list_profile');
   if(!activePlayer)throw Error('Unable to verify this account.');
-  await refreshSpaces();await loadScope(null,true);
+  await refreshSpaces();await loadScope(pref('lastScope',null),true);
   useCloud=true;
   $('logout').textContent=activePlayer+' · Sign out';
   supabase.channel('missions-realtime').on('postgres_changes',{event:'*',schema:'public',table:'missions'},syncLists).subscribe();
