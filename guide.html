@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The List · User guide</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff9ef;--ink:#172451;--card:#fffefa;--border:#ead7c0;--accent:#9e421f;--link:#136250}
+@media(prefers-color-scheme:dark){:root{--bg:#192336;--ink:#fff4e4;--card:#27344a;--border:#435066;--accent:#ffb694;--link:#9be7c3}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);max-width:690px;margin:auto;padding:20px 15px 48px;font:16px/1.52 system-ui}header{display:flex;align-items:center;justify-content:space-between}svg{width:32%;max-width:156px}h1{margin:0;font-size:clamp(23px,5vw,36px);letter-spacing:-.04em}small{font-weight:800;color:var(--accent);letter-spacing:.16em}a{color:var(--link);font-weight:700}input,details{background:var(--card);color:inherit;border:1px solid var(--border);border-radius:15px;width:100%;margin:5px 0}input{padding:12px;font:inherit;margin:16px 0 10px}summary{cursor:pointer;font-weight:720;padding:15px}summary::marker,li::marker{color:var(--accent);font-weight:800}details[open] summary{color:var(--link)}ol{padding:0 19px 0 38px;margin:0 0 18px}li{margin-bottom:10px;padding-left:3px}nav{display:flex;gap:14px;flex-wrap:wrap;margin:5px 0 14px;font-size:14px}footer{margin-top:18px;font-size:14px}body.embed{padding:0 3px 16px}.embed footer{display:none}
+</style><body><header><div><small>THE LIST</small><h1>How to use the app</h1></div><svg viewBox="0 0 200 112" aria-hidden="true" class="pup" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#502317" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#ac4d22">
+<path class="plume" d="M51 64Q17 65 9 21Q7 15 13 19L23 28L21 22Q31 26 35 40L36 34Q44 41 43 49L56 56Z"/>
+<g fill="#7c351b">
+<path class="hind far" d="M47 76L47 99Q48 104 65 102Q70 96 60 94L67 75Z"/>
+<path class="front far" d="M123 76L127 98Q129 103 144 101Q148 94 138 92L140 71Z"/>
+</g>
+<path d="M40 89C24 78 33 48 54 48Q85 51 112 45L129 32L155 57Q157 87 133 91L119 87L122 91L106 86Q83 80 62 86Z"/>
+<path stroke="none" fill="#ce7031" d="M40 62Q47 50 61 53Q82 55 104 50Q87 60 57 58Z"/>
+<path class="hind" d="M59 70Q67 80 55 91L56 96Q68 96 64 105H42Q39 105 39 100L41 86Q33 78 40 68"/>
+<path fill="#df8840" stroke="none" d="M121 61L150 56L145 80L148 77L137 89L128 83L126 89L116 74L121 77Z"/>
+<path class="front" d="M110 78L111 101Q111 106 117 106H135Q138 98 125 96L127 82"/>
+<path fill="#8eebc3" d="M114 53Q130 66 155 58L153 70Q130 80 113 63Z"/>
+<circle cx="141" cy="76" r="8.5" fill="#ffc457" stroke-width="2"/>
+<path d="M136 73L139 79L141 75L143 79L146 73" fill="none" stroke-width="1.7"/>
+<g class="head">
+<path class="ear right" d="M158 18Q184 6 191 38L187 34Q194 57 183 69L183 62L174 70L163 60Z" fill="#843217"/>
+<path d="M117 38Q112 8 141 8L137 4Q151 2 157 9Q173 10 176 33L178 43Q178 61 154 61Q122 65 117 38Z"/>
+<path d="M135 42Q146 43 151 30Q161 26 168 40L184 44Q187 57 170 63Q151 67 135 51" fill="#dd803b" stroke="none"/>
+<path fill="#763019" class="ear left" d="M131 18C110 5 96 24 97 46L101 42Q95 60 106 72L107 65Q112 75 123 75L120 70Q138 74 135 48L132 53Q137 28 131 18Z"/>
+<path class="ear left" stroke="#bb5d2b" stroke-width="4" fill="none" d="M119 21Q105 27 105 50M124 33Q115 52 120 61"/>
+<g class="eyes" fill="#45221a" stroke="#311912" stroke-width="2">
+<ellipse cx="144" cy="34" rx="7" ry="8.5"/><ellipse cx="167" cy="31" rx="5.6" ry="7.4"/>
+<g fill="white" stroke="none"><circle cx="146" cy="31" r="3"/><circle cx="168" cy="28" r="2.5"/></g></g>
+<path d="M138 23L144 21M163 20L168 20" stroke="#eb984e" stroke-width="4"/>
+<path d="M149 50Q160 63 176 50" fill="none" stroke-width="2.6"/>
+<path fill="#341c19" d="M167 43Q168 38 184 39Q194 42 183 51Q174 56 167 43Z"/>
+<path d="M174 43L180 42" stroke="#f5c9a4" stroke-width="2"/>
+</g></g></svg></header>
+<input id="find" type="search" aria-label="Search the guide" placeholder="Search for alerts, photos, groups…">
+<nav><a href="#join">Join a group</a><a href="#mission">Save a pin</a><a href="#friends">Share location</a></nav>
+<p id="empty" role="status" hidden>No matching topics. Try a shorter word.</p>
+<details id="start" open><summary>Set up The List on iPhone</summary><ol><li>Open The List in Safari. Tap <strong>Share → Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>. Open the new icon.</li><li>Tap <strong>First visit? Set up account</strong>. Use your invited email, the one-time setup code from the admin, and a password of at least 12 characters. Tap <strong>Create my account</strong>.</li><li>Already set up? Sign in with your email and password. A group code is for joining a trip after you sign in.</li></ol></details>
+<details id="join" ><summary>Join a group or switch lists</summary><ol><li>Tap the <strong>list name above the map → Join with a group code</strong>. Paste the code from the group owner and tap <strong>Join trip</strong>. Each guest needs a fresh code.</li><li>Tap the list name again to switch. <strong>My List</strong> is private and stays in the Las Vegas Valley. Groups support worldwide trips. The app remembers your last selection on this device.</li></ol></details>
+<details id="mission" ><summary>Save your first mission</summary><ol><li>Check the list name. In a group, everyone in that group can see what you save.</li><li>Search for a business or address. Include the city for trips. Tap a result, or tap a blank spot on the map. <strong>Mission</strong> uses the center of the map.</li><li>Check the pin, title and category. Add notes and an optional date and time using the destination’s local clock. Tap <strong>Deploy Mission</strong>.</li></ol></details>
+<details id="map" ><summary>Find, move or finish a mission</summary><ol><li>Tap <strong>My list</strong> or <strong>Itinerary</strong> to browse missions. On the map, tap a cluster to explore nearby pins. Tap a pin and swipe up on its card for details.</li><li>Choose <strong>Apple Maps</strong> or <strong>Google Maps</strong> for directions. To fix the location, select <strong>Edit Mission → Move pin</strong>, tap the right spot or search again, then <strong>Save Changes</strong>.</li><li>Tap <strong>Mark Mission Passed</strong> when you finish. Use <strong>Reopen Mission</strong> to make it active again.</li></ol></details>
+<details id="memories" ><summary>Save favorites, ratings, photos and comments</summary><ol><li>Expand a mission and tap <strong>Favorite · Rate · Photos & comments</strong>. Your heart and star rating are private. Find saved favorites in <strong>My list</strong> or <strong>Itinerary → Favorites</strong>.</li><li>Use <strong>Post comment</strong> or <strong>＋ Photo</strong>. A mission holds up to six compressed photos. Group members can see these and the comments. Editors can post. Use <strong>Remove</strong> on your own contribution to take it down.</li></ol></details>
+<details id="places" ><summary>Revisit a place with Winston</summary><ol><li>Tap <strong>Places</strong> and search the current list’s history. Choose a place to see old notes, your ratings, comments and photos. Tap <strong>Plan another visit</strong> to start a new mission.</li><li>Each passed mission counts as one visit. Winston’s scrapbook matches similar spellings with the same letters and numbers within 60 meters. Check the map if two branches are close together.</li><li>Deleting a mission keeps its history. <strong>Forget this place</strong> permanently removes archived memories and excludes existing missions from Places. Those missions keep their contents. Only a group owner can forget a shared place.</li></ol></details>
+<details id="delete" ><summary>Undo a deletion</summary><ol><li>Tap <strong>Undo</strong> right after deleting. Later, tap your profile picture or initials → <strong>Deleted missions → Recover</strong> within 24 hours. Look for missions you deleted.</li><li>After the recovery window, check <strong>Places</strong> for memories. A memory can help you plan another visit, but it cannot restore the original pin.</li></ol></details>
+<details id="groups" ><summary>Create a trip and invite people</summary><ol><li>Tap the list name → <strong>Create a trip group</strong>. Enter the name and optional dates, then tap <strong>Create group</strong>.</li><li>Open the group’s list menu and tap <strong>New group code</strong>. Send it privately to one person. Wait for them to join before generating another code, since a new code replaces the previous one.</li><li>Owners can select <strong>Make viewer</strong> or <strong>Allow edits</strong> beside a member. If the Mission button is missing, check whether you’re a viewer.</li></ol></details>
+<details id="alerts" ><summary>Manage alerts and muted groups</summary><ol><li>On your iPhone, open the Home Screen app. Tap your profile → <strong>Push notifications → Enable or refresh</strong> and allow notifications.</li><li>Open <strong>Alerts → Manage group alerts</strong>. Mute or unmute each group separately. Unmuted groups can notify you while you’re in another list. Your own missions won’t send you an alert.</li><li>Muted activity stays in Alerts for up to 30 days without an unread badge. Tap a notification in the list to open its mission.</li></ol></details>
+<details id="gps" ><summary>Show your blue dot or stop location prompts</summary><ol><li>Tap <strong>◎</strong> to request location. Tap again to recenter. When centered and zoomed in, another tap turns location off. You can also use <strong>Profile → My location</strong>.</li><li>For repeated permission prompts, choose <strong>Profile → Location on launch → Tap ◎ only</strong>. Choose <strong>If permitted</strong> to start automatically when permission is already granted. Outside Vegas, switch to a trip.</li></ol></details>
+<details id="friends" ><summary>Find friends and control live sharing</summary><ol><li>Tap <strong>Profile → Friends & live location → Friends</strong>. Enter the other person’s player name and tap <strong>Send request</strong>. They accept in Friends.</li><li>Sharing starts off. Tap <strong>Share my location</strong> beside a friend to let them see your precise position. They decide separately whether to share theirs. Friendship alone gives no access to missions.</li><li>Green markers show friends sharing while the app is visible and GPS is on. A marker can linger for 15 seconds. Closing pauses updates. Use <strong>Stop sharing</strong> to keep sharing off when you return.</li></ol></details>
+<details id="winston" ><summary>Let Winston pick a mission</summary><ol><li>Choose a category or <strong>All</strong>, then tap <strong>Winston</strong> in the bottom bar. He picks a random unfinished mission that matches the filter.</li><li>Tap Winston himself to pet him, double tap for a treat, or hold to roll over. In <strong>Profile</strong>, preview animations, mute his bark, change your picture or switch between light, dark and system appearance.</li></ol></details>
+<footer><a href="./">Open The List →</a></footer>
+<script>
+if(self!==top)document.body.classList.add('embed');
+const topics=[...document.querySelectorAll('details')],find=document.getElementById('find');
+function show(q,id){
+ let count=0;
+ for(const d of topics){
+  d.hidden=!q.every(w=>d.textContent.toLowerCase().includes(w));
+  if(!d.hidden)count++;
+  d.open=!d.hidden&&(q.length>0||d.id===id);
+ }
+ document.getElementById('empty').hidden=count>0;
+}
+find.oninput=()=>show(find.value.toLowerCase().split(/\s+/).filter(Boolean),'start');
+function jump(id){
+ const d=topics.find(t=>t.id===id);if(!d)return;
+ find.value='';show([],id);d.scrollIntoView();
+}
+document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();jump(a.hash.slice(1))});
+jump(location.hash.slice(1));
+</script></body></html>
