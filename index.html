@@ -932,6 +932,7 @@
         <p id="loginStatus" role="status"></p>
         <button class="btn btn-primary" id="enter">Sign in</button>
         <button type="button" class="btn btn-nav" id="mode">First visit? Set up account</button>
+      <button type="button" class="btn btn-nav" id="guideLink">How to use The List</button>
       </form>
     </dialog>
 <div class="passed-banner" id="passedBanner" role="status" aria-label="Mission Complete"></div>
@@ -2425,6 +2426,18 @@ async function placePage(group,fromSheet=false){
  await more();
 }
 
+function openGuide(){
+  startPanel('User guide');
+  const frame=el('iframe');
+  frame.title='How to use The List';frame.src='./guide.html';
+  frame.style.cssText='display:block;width:100%;height:60dvh;border:0;border-radius:10px';
+  body.append(frame,btn('Share guide',async()=>{
+    const url=new URL('./guide.html',location.href).href;
+    if(navigator.share){try{await navigator.share({title:'The List guide',url});return}catch(e){if(e.name==='AbortError')return}}
+    prompt('Copy this guide link',url);
+  }));
+}
+$('guideLink').onclick=openGuide;
 function profile(){
   startPanel('Profile & settings');
   const top=el('div',null,'profileHead'),face=el('div',null,'photoFace');
@@ -2434,7 +2447,7 @@ function profile(){
   const upload=el('button',me.photo?'Change photo':'Add photo');upload.onclick=()=>file.click();
   top.append(face,el('strong',activePlayer),el('p',me.email||''),file,upload);
   if(me.photo)top.append(btn('Remove',()=>setPhoto(null)));
-  body.append(top);
+  body.append(top,btn('How to use The List',openGuide,'choice current'));
   const theme=el('select');theme.setAttribute('aria-label','Appearance');
   for(const v of ['system','light','dark'])theme.add(new Option(v[0].toUpperCase()+v.slice(1),v));
   theme.value=mode;theme.onchange=()=>{mode=theme.value;remember('theme',mode);applyTheme()};
