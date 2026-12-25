@@ -2034,7 +2034,7 @@ async function manage(op,args={}){
   if(res.code)return showCode('Group code · '+trip.name,res.code);
   await refreshSpaces();
   if(['create','join','leave'].includes(op)){panel.close();await loadScope(res.id,true)}
-  else{await loadScope(res.id);showSpaces()}
+  else{await loadScope(res.id);showSpaces();if(op==='alerts')countNotes()}
 }
 function tripForm(t){
   const d=section(t?'Edit trip name or dates':'Create a trip group');
@@ -2200,7 +2200,7 @@ async function checkMail(){
     const old=JSON.parse(pref('mailSeen','[]'));
     const additions=items.filter(i=>i.kind==='added'&&!i.seen&&i.actor!==activePlayer&&!old.includes(i.id)&&spaces.trips.some(t=>t.id===i.trip&&t.alerts));
     if(additions.length&&!reduced.matches){
-      const msg=additions.length>1?additions.length+' new group missions':additions[0].actor+' added '+additions[0].title.slice(0,55);
+      const msg=additions.length>1?additions.length+' new group missions':(additions[0].label?additions[0].label+' · ':'')+additions[0].actor+' added '+additions[0].title.slice(0,55);
       if(!playStory('mail',msg)){if(story) setTimeout(()=>countNotes(),3900);return;}
     }
     remember('mailSeen',JSON.stringify(items.slice(0,100).map(i=>i.id)));
@@ -2445,16 +2445,34 @@ function profile(){
   const manual=pref('manualGPS','no')==='yes';
   setting('Location on launch',btn(manual?'Tap ◎ only':'If permitted',()=>{remember('manualGPS',manual?'no':'yes');profile()}));
   setting('Push notifications',btn('Enable or refresh',()=>{panel.close();$('enablePushBtn').click()}));
-  setting('Groups & alerts',btn('Manage',async()=>{await refreshSpaces();await loadScope(scope());showSpaces()}));
+  setting('Group alerts',btn('Manage',groupAlerts));
+  setting('Groups',btn('Manage',async()=>{await refreshSpaces();await loadScope(scope());showSpaces()}));
   setting('Deleted missions',btn('Recover',trash));
   storyDemos();
   setting('Account',btn('Sign out',()=>$('logout').click()));
 }
 $('profileBtn').onclick=profile;
+async function groupAlerts(){
+  await refreshSpaces();
+  startPanel('Group alerts');
+  body.append(btn('‹ Notifications',inbox),el('p','Get alerts from every group you belong to, even while viewing another list. Muting clears unread badges for that group and keeps its activity in Notifications.'));
+  if(!spaces.trips.length)body.append(el('p','Join or create a group to manage alerts.'));
+  for(const t of spaces.trips){
+    const toggle=btn(t.alerts?'Mute':'Unmute',async()=>{
+      await rpc('list_trip',{op:'alerts',args:{id:t.id,on:!t.alerts}});
+      t.alerts=!t.alerts;
+      if(scope()===t.id)trip.alerts=t.alerts;
+      await groupAlerts();await countNotes();
+    },t.alerts?'current':'');
+    toggle.setAttribute('aria-label',toggle.textContent+' '+t.name);
+    setting(t.name+(t.alerts?' · On':' · Muted'),toggle);
+  }
+  body.append(btn('Enable or refresh phone alerts',()=>{panel.close();$('enablePushBtn').click()}));
+}
 async function inbox(){
   const items=await ui('inbox');
   startPanel('Notifications');
-  body.append(el('p','Group activity · Last 30 days. Muted trips still appear here.'));
+  body.append(btn('Manage group alerts',groupAlerts,'choice current'),el('p','Group activity · Last 30 days. Muted trips still appear here.'));
   if(!items.length)body.append(el('strong','You’re all caught up.'));
   else body.append(btn('Mark all read',async()=>{badge(await ui('read'));await inbox()}));
   for(const item of items){
