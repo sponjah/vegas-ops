@@ -1457,17 +1457,20 @@
       return matches;
     }
     async function lookup(q,params,signal,paint){
-      const branches=trip?[]:branchMatches(q);
-      const groups=[branches,[],[],[]];
+      const branches=branchMatches(q);
+      const local=!trip||valley.contains(map.getCenter())||/\b(?:las vegas|vegas|henderson nv|summerlin)\b/i.test(q);
+      const groups=[branches];
       let successes=0;
       if(branches.length) paint(branches);
-      const jobs=[
-        fetch('https://photon.komoot.io/api/?'+params,{signal}).then(async r=>{
-          if(!r.ok) throw Error();
-          return (await r.json()).features||[];
-        }),
-        ...(trip?[]:[directory(q,true,signal),directory(q,false,signal)])
-      ];
+      async function photon(bounded){
+        const search=new URLSearchParams(params);
+        if(bounded)search.set('bbox',valley.toBBoxString());
+        const r=await fetch('https://photon.komoot.io/api/?'+search,{signal});
+        if(!r.ok)throw Error();
+        return (await r.json()).features||[];
+      }
+      const jobs=local?[photon(true),directory(q,true,signal),directory(q,false,signal)]:[];
+      if(trip)jobs.push(photon(false));
       await Promise.allSettled(jobs.map(async(job,i)=>{
         const rows=await job;
         if(signal.aborted)return;
@@ -1511,7 +1514,7 @@
         }
         if(parsed) q=parsed;
         const center=map.getCenter();
-        const params=new URLSearchParams({q,...(trip?{}:{bbox:valley.toBBoxString()}),lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
+        const params=new URLSearchParams({q,lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
         let previous='';
         await lookup(q,params,ctl.signal,features=>{
         if(stale())return;
@@ -1968,7 +1971,7 @@ async function loadScope(id,reset=false){
   $('addBtn').hidden=!writable();
   $('logBtn').querySelector('span').textContent=trip?'Itinerary':'My list';
   $('logSheet').querySelector('.sheet-title').textContent=trip?trip.name+' · Itinerary':'My List';
-  input.placeholder=trip?'Worldwide · place and city':'Search Vegas businesses & places';
+  input.placeholder=trip?'Vegas or worldwide · place and city':'Search Vegas businesses & places';
   let query=supabase.from('missions').select('*').order('created_at',{ascending:false});
   const {data,error}=await (trip?query.eq('trip_id',trip.id):query.is('trip_id',null));
   if(ticket!==seq)return;
