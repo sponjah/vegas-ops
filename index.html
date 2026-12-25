@@ -1154,7 +1154,7 @@
     fitValleyLimit();
    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
-  attribution: '&copy; OpenStreetMap'
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
 }).addTo(map);
 
     function setSyncStatus(isLive, label) {
@@ -1429,15 +1429,51 @@
         .map(([label,address,lat,lng])=>({properties:{name:'Broken Coffee',street:address,city:label,osm_value:'cafe'},geometry:{coordinates:[lng,lat]}}));
     }
     const businessCache=new Map();
+    function localTerms(q){
+      const clean=q.toUpperCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\b(?:NORTH LAS VEGAS|LAS VEGAS|VEGAS|HENDERSON|SUMMERLIN|NEVADA|NV|NEAR ME)\b/g,' ').trim();
+      const words=clean.match(/[A-Z0-9]+/g)?.slice(0,7)||[];
+      if(words.join('').length<3||/^\d+\s+(?:[NESW]\s+)?[A-Z]+.*\b(?:RD|ST|AVE|BLVD|DR|ROAD|STREET|AVENUE|BOULEVARD|DRIVE)\b/.test(clean))return [];
+      return words;
+    }
+    async function localShops(q,shops,signal){
+      const words=localTerms(q);
+      if(!words.length)return [];
+      const layer=shops?'Shops':'Amenities',kind=shops?'shop':'amenity';
+      const pattern="'%"+words.join('%')+"%'";
+      const key=layer+pattern;
+      if(businessCache.has(key))return businessCache.get(key);
+      const status=shops?" AND (abandoned IS NULL OR abandoned='no')":" AND (access IS NULL OR access NOT IN ('private','no'))";
+      const params=new URLSearchParams({
+        where:"(UPPER(name) LIKE "+pattern+" OR UPPER(brand) LIKE "+pattern+")"+status,
+        geometry:valley.toBBoxString(),geometryType:'esriGeometryEnvelope',inSR:'4326',outSR:'4326',
+        spatialRel:'esriSpatialRelIntersects',outFields:'name,brand,addr_housenumber,addr_street,addr_unit,addr_city,addr_postcode,'+kind,
+        resultRecordCount:'100',returnGeometry:'true',f:'json'
+      });
+      const res=await fetch('https://services6.arcgis.com/Do88DoK2xjTUCXd1/arcgis/rest/services/OSM_'+layer+'_NA/FeatureServer/0/query?'+params,{signal,credentials:'omit'});
+      if(!res.ok)throw Error();
+      const data=await res.json();
+      if(!Array.isArray(data.features))throw Error();
+      const hits=[];
+      for(const {attributes:a,geometry:g} of data.features){
+        const name=a?.name||a?.brand;
+        if(!name||!Number.isFinite(g?.x)||!Number.isFinite(g?.y)||!valley.contains([g.y,g.x]))continue;
+        hits.push({properties:{name,housenumber:a.addr_housenumber,street:[a.addr_street,a.addr_unit].filter(Boolean).join(' '),
+          city:a.addr_city||(!a.addr_street?[g.y.toFixed(4),g.x.toFixed(4)].join(', '):''),postcode:a.addr_postcode,
+          osm_value:a[kind]||'',source:'OpenStreetMap · '+(a[kind]||layer).replaceAll('_',' ')},geometry:{coordinates:[g.x,g.y]}});
+      }
+      if(businessCache.size>100)businessCache.clear();
+      businessCache.set(key,hits);
+      return hits;
+    }
     async function directory(q,county,signal){
-      const words=q.toUpperCase().replace(/\b(LAS VEGAS|NEVADA|NV|NEAR ME)\b/g,' ').match(/[A-Z0-9]+/g)?.slice(0,6);
-      if(!words || words.join('').length<3 || /^\d+$/.test(words[0])) return [];
+      const words=localTerms(q);
+      if(!words.length)return [];
       const name=county?'USER_LocationName':'DBANAME';
       const key=name+words.join(' ');
       if(businessCache.has(key)) return businessCache.get(key);
       const fields=county?'USER_LocationName,USER_AddressLine1,USER_unitLine,USER_City,USER_CredentialDescription':'DBANAME,BUS_ADDRESS,BUS_CITY,LICENSECATDESC';
       const where=(county?"USER_StatusDescription='Licensed'":"LICSTATUS='Active'")+" AND UPPER("+name+") LIKE '%"+words.join('%')+"%'";
-      const params=new URLSearchParams({where,outFields:fields,outSR:'4326',resultRecordCount:'30',f:'json'});
+      const params=new URLSearchParams({where,outFields:fields,outSR:'4326',resultRecordCount:'100',f:'json'});
       const base=county?'https://maps.clarkcountynv.gov/arcgis/rest/services/BusinessLicense/BusinessLicenseData/MapServer/1':'https://mapdata.lasvegasnevada.gov/clvgis/rest/services/DevelopmentServices/Business_Licenses/MapServer/0';
       const res=await fetch(base+'/query?'+params,{signal,credentials:'omit'});
       if(!res.ok) throw Error();
@@ -1458,7 +1494,7 @@
     }
     async function lookup(q,params,signal,paint){
       const branches=branchMatches(q);
-      const local=!trip||valley.contains(map.getCenter())||/\b(?:las vegas|vegas|henderson nv|summerlin)\b/i.test(q);
+      const local=!trip||valley.contains(map.getCenter())||/\b(?:las vegas|vegas|henderson|summerlin)\b/i.test(q);
       const groups=[branches];
       let successes=0;
       if(branches.length) paint(branches);
@@ -1469,7 +1505,7 @@
         if(!r.ok)throw Error();
         return (await r.json()).features||[];
       }
-      const jobs=local?[photon(true),directory(q,true,signal),directory(q,false,signal)]:[];
+      const jobs=local?[photon(true),directory(q,true,signal),directory(q,false,signal),localShops(q,true,signal),localShops(q,false,signal)]:[];
       if(trip)jobs.push(photon(false));
       await Promise.allSettled(jobs.map(async(job,i)=>{
         const rows=await job;
@@ -1515,9 +1551,10 @@
         if(parsed) q=parsed;
         const center=map.getCenter();
         const params=new URLSearchParams({q,lat:center.lat.toFixed(3),lon:center.lng.toFixed(3),limit:'12',lang:'en'});
-        let previous='';
-        await lookup(q,params,ctl.signal,features=>{
-        if(stale())return;
+        let previous='',limit=12;
+        results.scrollTop=0;
+        await lookup(q,params,ctl.signal,function drawHits(features){
+        if(request!==ctl)return;
         const places=[];
         for(const f of features){
           const p=f.properties||{}, [lng,lat]=f.geometry.coordinates;
@@ -1537,8 +1574,8 @@
           }else places.push({title,notes,lat,lng,dist,source:p.source,category:kind,street:p.street,number:p.housenumber});
         }
         places.sort((a,b)=>Number(normalize(b.title)===normalize(q))-Number(normalize(a.title)===normalize(q))||a.dist-b.dist);
-        const visible=places.slice(0,12);
-        const signature=JSON.stringify(visible);
+        const visible=places.slice(0,limit);
+        const signature=places.length+JSON.stringify(visible);
         if(signature===previous)return;
         previous=signature;
         painted=true;
@@ -1547,6 +1584,7 @@
           const d=p.dist/1609.344;
           row(CAT_ICONS[p.category]+' '+p.title,(duplicate(p)?'Saved · ':'')+d.toFixed(d<10?1:0)+' mi from map center · '+p.notes+(p.source?' · '+p.source:''),()=>choose(p));
         }
+        if(places.length>limit)row('Show more places','See '+Math.min(12,places.length-limit)+' more matches',()=>{limit+=12;drawHits(features)});
         if(!places.length) row(trip?'No matches':'No Las Vegas Valley matches','Try the place name and city or a Maps link.');
         row('Search Google Maps ↗','Paste a shared place link here to add it.',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(trip?q:q+' Las Vegas NV'),'_blank','noopener'));
         });
