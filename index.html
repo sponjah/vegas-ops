@@ -779,6 +779,24 @@
 .friendRow{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px}
 .friendRow strong{display:block}
 #panel .friendRow button{margin:4px 4px 0 0;min-height:44px}
+#dockActions .fab{min-width:0;font-size:clamp(10px,3vw,12px)}
+.bookHint:not([hidden]){display:flex;align-items:center;width:100%;padding:8px;gap:8px;text-align:left;border-radius:14px;border:1px solid var(--edge);background:var(--wash);color:var(--ink);font:13px/1.45 system-ui;margin:8px 0;overflow-wrap:anywhere}
+#detailSheet.preview .bookHint{display:none}
+.bookDog{width:122px;margin:0 auto 8px;flex:none}
+.bookHint .bookDog{width:80px;margin:0}
+.bookDog .pup{display:block;width:100%;height:auto}
+.places small{display:block;font-weight:500;margin-top:4px}
+.places article{border-top:1px solid var(--edge);margin:14px 0;padding-top:12px;white-space:pre-wrap}
+.places img{width:100%;display:block;border-radius:13px}
+#panel .places button{margin:4px 3px 4px 0}
+@media(prefers-reduced-motion:no-preference){
+.bookDog{animation:peekBook .65s ease-out}
+.album{transform-origin:150px 110px;animation:openBook .9s ease-out}
+.albumHeart{transform-origin:173px 84px;animation:bookBeat .55s .8s ease-in-out 2}
+.bookDog .head,.w-story.book .head{animation:study 3s ease-in-out}
+@keyframes peekBook{0%{opacity:0;transform:translateY(16px)}70%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes openBook{0%,30%{transform:scaleX(.05) rotate(15deg)}80%{transform:scaleX(1.08)}}
+@keyframes bookBeat{50%{transform:scale(1.28)}}}
 </style>
 </head>
 <body>
@@ -842,7 +860,7 @@
     </div>
   </div>
 
-<nav id="dock" aria-label="Map navigation" class="hud-bottom"><button id="fold" aria-expanded="true" aria-label="Collapse navigation"></button><div id="dockActions"><button id="logBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5z M9 9h6M9 13h6M9 17h3"/></svg><span>My list</span></button><button id="pick" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 9h.1M12 12h.1M16 15h.1"/></svg><span>Winston</span></button><button id="addBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span>Mission</span></button><button id="inboxBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0"/></svg><span>Alerts</span><span id="badge" hidden></span></button></div></nav><div id="undoBox" hidden role="status">Mission deleted<button id="undoBtn">Undo</button></div>
+<nav id="dock" aria-label="Map navigation" class="hud-bottom"><button id="fold" aria-expanded="true" aria-label="Collapse navigation"></button><div id="dockActions"><button id="logBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5z M9 9h6M9 13h6M9 17h3"/></svg><span>My list</span></button><button id="placesBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Places</span></button><button id="pick" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 9h.1M12 12h.1M16 15h.1"/></svg><span>Winston</span></button><button id="addBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span>Mission</span></button><button id="inboxBtn" class="fab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0"/></svg><span>Alerts</span><span id="badge" hidden></span></button></div></nav><div id="undoBox" hidden role="status">Mission deleted<button id="undoBtn">Undo</button></div>
   <div class="sheet-backdrop" id="backdrop"></div>
 
   <!-- Add Mission Sheet -->
@@ -869,7 +887,7 @@
       <label>Notes</label>
       <textarea id="newNotes" placeholder="Order details, hours, or address..."></textarea>
     </div>
-    <div id="saveScope" class="planLabel"></div><div class="datePair"><label>Date (optional)<input type="date" id="planDay"></label><label>Local time<input type="time" id="planTime"></label></div>
+    <button type="button" class="bookHint" id="bookHint" hidden></button><div id="saveScope" class="planLabel"></div><div class="datePair"><label>Date (optional)<input type="date" id="planDay"></label><label>Local time<input type="time" id="planTime"></label></div>
     <button class="btn btn-nav" id="moveBtn">Move pin</button><button class="btn btn-primary" id="saveMissionBtn">Deploy Mission</button>
   </div>
 
@@ -885,7 +903,7 @@
       <span class="tag" id="detBy">BY ELAN</span>
     </div>
     <div class="planLabel" id="when"></div><div class="mission-notes" id="detNotes"></div>
-    <button id="expand">Swipe up or tap for details ↑</button><div class="nav-actions">
+    <button type="button" class="bookHint" id="pastHint" hidden></button><button id="expand">Swipe up or tap for details ↑</button><div class="nav-actions">
       <a class="btn btn-nav" id="navGoogleBtn" href="#" target="_blank" rel="noopener">🗺 Google Maps</a>
       <a class="btn btn-nav" id="navAppleBtn" href="#" target="_blank" rel="noopener">🍎 Apple Maps</a>
     </div>
@@ -1242,7 +1260,7 @@
 
       window.closeSheets();
       document.getElementById('backdrop').classList.add('open');
-      document.getElementById('detailSheet').classList.add('open');expandCard(!preview);
+      document.getElementById('detailSheet').classList.add('open');expandCard(!preview);placeHint(m,id,$('pastHint'));
     }
 
     let endScene;
@@ -1338,13 +1356,14 @@
       pendingCoords={lat:point.lat,lng:point.lng};
       $('formTitle').textContent=id?'Edit Mission':'New Mission';
       $('saveMissionBtn').textContent=id?'Save Changes':'Deploy Mission';
-      $('newTitle').value=data.title||'';
+      $('newTitle').value=data.title||'';suggestPlace();
       $('newNotes').value=data.notes||'';
       $('newCat').value=data.category||'star';
       $('backdrop').classList.add('open');
       $('addSheet').classList.add('open');
     }
     function reposition(point){
+      suggestPlace();
       if(!inVegas(point)) return alert(outsideMessage);
       pendingCoords={lat:point.lat,lng:point.lng};
       moving=false;
@@ -1936,7 +1955,7 @@ async function loadScope(id,reset=false){
   const change=reset||scope()!==(next?.id||null)||(trip?.edit&&!next?.edit);
   trip=next;
   if(change){
-    if(panel.querySelector('.journal'))panel.close();clearStory();revision++;window.closeSheets();input.value='';stopWatching();forgetPins();friendSeq++;scheduleFriends(0);cancelPickup?.();delivery?.();endScene?.();
+    if(panel.querySelector('.journal,.places'))panel.close();clearStory();revision++;window.closeSheets();input.value='';stopWatching();forgetPins();friendSeq++;scheduleFriends(0);cancelPickup?.();delivery?.();endScene?.();
     missions=[];editing=null;selectedMissionId=null;activeFilter='all';
     document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.cat==='all'));
     renderMarkers();map.stop();map.setMaxBounds(trip?L.latLngBounds([]):valley);
@@ -2141,6 +2160,7 @@ function playStory(kind,caption=''){
   clearStory();
   const wrap=el('div',null,'w-story '+kind),actor=el('div');
   actor.innerHTML=pup;
+  if(kind==='book')actor.querySelector('svg').insertAdjacentHTML('beforeend',scrapbook);
   if(kind==='lost')actor.querySelector('svg').insertAdjacentHTML('beforeend',atlas);
   if(kind==='mail'){
     actor.querySelector('.head').insertAdjacentHTML('beforeend',letter);
@@ -2189,7 +2209,7 @@ async function checkMail(){
 function storyDemos(){
   const d=section('Winston · Preview animations');
   if(reduced.matches){d.append(el('p','Animations are paused by Reduce Motion.'));return}
-  for(const [kind,title,caption] of [['stretch','Stretch','Good morning!'],['lost','Lost','Which way?'],['mail','Delivery','A new group mission!']]){
+  for(const [kind,title,caption] of [['book','Scrapbook','Winston remembers!'],['stretch','Stretch','Good morning!'],['lost','Lost','Which way?'],['mail','Delivery','A new group mission!']]){
     d.append(btn(title,()=>{panel.close();clearStory();playStory(kind,caption)}));
   }
 }
@@ -2297,6 +2317,113 @@ $('journalBtn').onclick=()=>action(async()=>{
  }
  try{await update()}catch(e){root.textContent=e.message}
 });
+
+
+const scrapbook='<g class="album" stroke="#6c402c" stroke-width="2" stroke-linejoin="round"><path fill="#319983" d="M101 64l48 7 53-9v48l-53 9-48-8Z"/><path fill="#fff4cf" d="M106 60q27-3 43 10 23-14 48-11v46q-29-1-48 9-16-11-43-8Z"/><path d="M149 70v44M113 95l27 4m-27 2 18 3" fill="none"/><path fill="#a5e7dd" d="M113 68l27 4v20l-27-4Z"/><path fill="#499a66" d="M113 88l10-10 7 8 4-3 6 9Z"/><path class="albumHeart" fill="#e35b4d" d="M173 96q-25-19-11-24 7-2 11 5 7-13 15-4 5 8-15 23Z"/></g>';
+const placeName=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
+function sameSpot(a,b){
+ return !!placeName(a.title)&&placeName(a.title)===placeName(b.title)&&map.distance([a.lat,a.lng],[b.lat,b.lng])<=60;
+}
+function groupPlaces(rows){
+ const groups=[];
+ for(const r of rows){
+  const g=groups.find(x=>sameSpot(x[0],r));
+  if(g)g.push(r);else groups.push([r]);
+ }
+ return groups;
+}
+function visitText(rows){
+ const visits=rows.filter(r=>r.status==='completed'),last=visits.map(r=>r.passed_at).filter(Boolean).sort().pop();
+ return visits.length+' visit'+(visits.length===1?'':'s')+(last?' · Last visited '+new Date(last).toLocaleDateString():visits.length?' · Date unavailable':'');
+}
+const placeAPI=(op='list',rows=[])=>rpc('list_places',{op,space:scope(),keys:rows.map(r=>r.k)});
+function dogBook(){
+ const dog=el('div',null,'bookDog');dog.innerHTML=pup;
+ dog.querySelector('svg').insertAdjacentHTML('beforeend',scrapbook);dog.setAttribute('aria-hidden','true');return dog;
+}
+let bookSeq=0;
+async function placeHint(point,id,node){
+ const ticket=++bookSeq,rev=revision;
+ node.replaceChildren();node.hidden=true;
+ if(!useCloud||!placeName(point.title))return;
+ try{
+  const rows=(await placeAPI()).filter(r=>r.k!=='m:'+id&&sameSpot(r,point));
+  if(!rows.length||rev!==revision||ticket!==bookSeq)return;
+  const recent=(await placeAPI('detail',rows.slice(0,1)))[0];
+  if(!recent||rev!==revision||ticket!==bookSeq)return;
+  const preview=recent.notes||recent.entries?.find(e=>e.note)?.note||'';
+  const info=el('div');
+  info.append(el('strong','Winston remembers!'),el('div',visitText(rows)),el('div',(recent.rating?'★ '+recent.rating+'/5 · ':'')+preview.slice(0,95)),el('b','View memories →'));
+  node.append(dogBook(),info);node.hidden=false;
+  node.onclick=()=>action(()=>placePage(rows,true));
+ }catch{if(ticket===bookSeq&&rev===revision){node.textContent='Retry place history';node.hidden=false;node.onclick=()=>placeHint(point,id,node)}}
+}
+let bookTimer;
+function suggestPlace(){
+ clearTimeout(bookTimer);bookSeq++;$('bookHint').hidden=true;
+ bookTimer=setTimeout(()=>{if(pendingCoords&&$('addSheet').classList.contains('open'))placeHint({...pendingCoords,title:$('newTitle').value},editing,$('bookHint'))},320);
+}
+$('newTitle').addEventListener('input',suggestPlace);
+async function places(){
+ const rev=revision;
+ startPanel('Places');
+ const root=el('div',null,'places');body.append(root);
+ root.append(el('p',(trip?trip.name:'My List · Private')+' · Each passed mission counts as one visit.'));
+ const filter=field(root,'Find a place','search'),list=el('div','Loading…');root.append(list);
+ const groups=groupPlaces(await placeAPI());
+ if(rev!==revision||!root.isConnected)return;
+ function draw(){
+  list.replaceChildren();
+  for(const rows of groups){
+   const p=rows[0];if(!placeName(p.title).includes(placeName(filter.value)))continue;
+   const b=btn(p.title,()=>placePage(rows),'choice');
+   b.append(el('small',visitText(rows)+' · '+p.lat.toFixed(4)+', '+p.lng.toFixed(4)));list.append(b);
+  }
+  if(!list.childElementCount)list.append(el('p',groups.length?'No matching places.':'Save a mission to start your scrapbook.'));
+ }
+ filter.oninput=draw;draw();
+}
+$('placesBtn').onclick=()=>action(()=>{window.closeSheets();return places()});
+async function placePage(group,fromSheet=false){
+ const rev=revision,p=group[0];
+ startPanel(p.title);
+ const root=el('div',null,'places');body.append(root);
+ if(!fromSheet)root.append(btn('‹ Places',places));
+ root.append(dogBook(),el('strong',visitText(group)),el('p',(trip?trip.name:'My List')+' · '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)));
+ if(!fromSheet){
+  root.append(btn('Show on map',()=>{panel.close();map.setView([p.lat,p.lng],17)}));
+  if(writable())root.append(btn('Plan another visit',()=>{panel.close();map.setView([p.lat,p.lng],17);form(p,p)},'current'));
+ }
+ const feed=el('div');root.append(feed);
+ let offset=0;
+ async function more(){
+  const rows=await placeAPI('detail',group.slice(offset,offset+2));
+  if(rev!==revision||!root.isConnected)return;
+  offset+=2;
+  for(const r of rows){
+   const card=el('article');card.append(el('strong',r.added_by+' · '+(r.status==='completed'?'Passed':'Planned')+(r.deleted?' · Archived':'')),el('p',r.passed_at?'Visited '+new Date(r.passed_at).toLocaleDateString():'Saved '+new Date(r.created_at*1000).toLocaleDateString()));
+   if(r.rating)card.append(el('b','My rating · '+'★'.repeat(r.rating)+' '+r.rating+'/5'));
+   if(r.notes)card.append(el('div',r.notes));
+   for(const e of r.entries||[]){
+    card.append(el('p',e.author+' · '+new Date(e.posted).toLocaleDateString()));
+    if(e.photo){const img=el('img');img.alt='Photo from '+e.author;img.src=e.photo;card.append(img)}
+    else card.append(el('div',e.note));
+   }
+   feed.append(card);
+  }
+  loadMore.hidden=offset>=group.length;
+  if(!rows.length)feed.append(el('p','History changed. Reopen Places to refresh.'));
+ }
+ const loadMore=btn('Earlier memories',more);root.append(loadMore);
+ if(!trip||trip.owner===activePlayer)root.append(btn('Forget this place',async()=>{
+  if(rev!==revision||!confirm('Permanently forget '+p.title+' '+(trip?'for everyone in '+trip.name:'in My List')+'? Archived history will be lost. Existing missions and their contents stay available but leave Places.'))return;
+  await placeAPI('forget',group);
+  if(rev!==revision)return;
+  bookSeq++;$('bookHint').hidden=$('pastHint').hidden=true;
+  if(fromSheet)panel.close();else await places();
+ }));
+ await more();
+}
 
 function profile(){
   startPanel('Profile & settings');
